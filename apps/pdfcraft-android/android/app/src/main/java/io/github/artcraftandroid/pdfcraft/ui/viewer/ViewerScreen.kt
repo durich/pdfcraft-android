@@ -336,10 +336,13 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
         val gesturesForTool = ctl.tool == ViewerTool.None || ctl.tool == ViewerTool.Edit
         if (vm.settings.readingMode) ReadingModeContent(
             vm, doc,
-            // the text stays put when the bars hide, as the pages do
-            top = with(density) { (statusPx + topPx).toDp() },
+            // the text stays put when the bars hide, as the pages do; the tab strip is part of the bars
+            top = with(density) { (statusPx + topPx + stripPx).toDp() },
             bottom = with(density) { doc.viewer.padBottom.toDp() },
             onTap = { ctl.toggleBars() },
+            outlineOpen = ctl.readingOutline,
+            onOutlineClose = { ctl.readingOutline = false },
+            outlineTop = with(density) { (statusPx + topPx + stripPx).toDp() },
         ) else PageCanvas(
             state = doc.viewer,
             images = doc.images,
@@ -620,6 +623,12 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                         }
                     } else {
                         val fa = vm.editor.fieldActions
+                        // the water drop: always in Reading Mode (it has no Search), else where the bar has room
+                        // (in Reading Mode the dock is hidden, so the bar keeps the way out there too)
+                        val readingDrop: (() -> Unit)? = if (ctl.tool == ViewerTool.None && (vm.settings.readingMode || (!dockMode && topBarHoldsReading(config.screenWidthDp)))) ({
+                            selection.clear()
+                            vm.settings.toggleReadingMode(doc)
+                        }) else null
                         if (fa != null) FieldTopBar(fa) else ViewerTopBar(
                             toolActive = ctl.tool != ViewerTool.None,
                             // while drawing, the strokes not yet added have their own undo and redo
@@ -650,13 +659,15 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                             docName = doc.title,
                             onDocName = { selection.clear(); ctl.fileDetailsBack = ViewerSheet.None; ctl.sheet = ViewerSheet.FileDetails },
                             onDocRename = { selection.clear(); ctl.sheet = ViewerSheet.None; ctl.renaming = true },
-                            // Reading Mode keeps its bare bar, as it has no search
-                            onContents = if (vm.settings.readingMode || dockMode) null else ({
+                            // Reading Mode's Contents is its own outline, which goes to a page in the reflowed text
+                            onContents = if (vm.settings.readingMode) ({ ctl.readingOutline = !ctl.readingOutline }) else if (dockMode) null else ({
                                 selection.clear()
                                 toggleContentsFromButton(doc)
                             }),
-                            contentsOpen = ctl.sheet == ViewerSheet.Bookmarks,
-                            showShare = topBarHoldsShare(config.screenWidthDp),
+                            contentsOpen = if (vm.settings.readingMode) ctl.readingOutline else ctl.sheet == ViewerSheet.Bookmarks,
+                            showShare = topBarHoldsShare(config.screenWidthDp) && (readingDrop == null || topBarHoldsShareBesideReading(config.screenWidthDp)),
+                            onReadingMode = readingDrop,
+                            readingOn = vm.settings.readingMode,
                         )
                 }
                 }

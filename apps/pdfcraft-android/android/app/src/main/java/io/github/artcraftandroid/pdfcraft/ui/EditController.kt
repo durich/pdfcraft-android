@@ -23,6 +23,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+/** The paragraphs a `text_paragraphs` result lists for [page] (0-based), as Edit PDF and Reading Mode use them. */
+internal fun paragraphsFromJson(page: Int, arr: org.json.JSONArray): List<io.github.artcraftandroid.pdfcraft.ui.viewer.Paragraph> =
+    (0 until arr.length()).mapNotNull { i ->
+        val o = arr.optJSONObject(i) ?: return@mapNotNull null
+        val rect = o.optJSONArray("rect") ?: return@mapNotNull null
+        val font = o.optString("font")
+        io.github.artcraftandroid.pdfcraft.ui.viewer.Paragraph(
+            page = page, number = o.optInt("paragraph"), text = o.optString("text"),
+            box = FloatArray(4) { k -> rect.optDouble(k).toFloat() }, font = font, size = o.optDouble("size", 12.0).toFloat(),
+            bold = if (o.has("bold")) o.optBoolean("bold") else font.contains("Bold", true) || font.contains("Black", true) || font.contains("Heavy", true),
+            italic = if (o.has("italic")) o.optBoolean("italic") else font.contains("Italic", true) || font.contains("Oblique", true),
+            color = o.optString("color").takeIf { it.startsWith("#") },
+        )
+    }
+
 class EditController internal constructor(private val vm: AppViewModel) {
     private val app: Application get() = vm.getApplication()
 
@@ -47,18 +62,7 @@ class EditController internal constructor(private val vm: AppViewModel) {
         if (paragraphs.containsKey(page)) return
         val r = runCatching { eng.tool("text_paragraphs", mapOf("doc" to doc.id, "page" to page + 1)) }.getOrNull() ?: return
         val arr = r.optJSONArray("paragraphs") ?: return
-        paragraphs[page] = (0 until arr.length()).mapNotNull { i ->
-            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            val rect = o.optJSONArray("rect") ?: return@mapNotNull null
-            val font = o.optString("font")
-            io.github.artcraftandroid.pdfcraft.ui.viewer.Paragraph(
-                page = page, number = o.optInt("paragraph"), text = o.optString("text"),
-                box = FloatArray(4) { k -> rect.optDouble(k).toFloat() }, font = font, size = o.optDouble("size", 12.0).toFloat(),
-                bold = if (o.has("bold")) o.optBoolean("bold") else font.contains("Bold", true) || font.contains("Black", true) || font.contains("Heavy", true),
-                italic = if (o.has("italic")) o.optBoolean("italic") else font.contains("Italic", true) || font.contains("Oblique", true),
-                color = o.optString("color").takeIf { it.startsWith("#") },
-            )
-        }
+        paragraphs[page] = paragraphsFromJson(page, arr)
         editSelection?.takeIf { it.page == page }?.let { sel -> editSelection = paragraphs[page]?.firstOrNull { it.number == sel.number } }
         editing?.takeIf { it.page == page }?.let { sel -> editing = paragraphs[page]?.firstOrNull { it.number == sel.number } }
     }

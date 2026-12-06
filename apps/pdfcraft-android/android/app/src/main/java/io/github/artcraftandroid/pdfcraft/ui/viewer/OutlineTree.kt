@@ -84,3 +84,9 @@ internal fun outlineIndentDp(level: Int): Int = level.coerceIn(0, 5) * 16
 
 /** The window is wide enough for the top bar to hold Share beside Contents (#647); narrower, Share is in More. */
 internal fun topBarHoldsShare(widthDp: Int): Boolean = widthDp >= 412
+
+/** The window is wide enough for the top bar to hold Reading Mode's water drop beside Contents and Search. */
+internal fun topBarHoldsReading(widthDp: Int): Boolean = widthDp >= 404
+
+/** Room for Share beside the water drop too: a tablet. On a phone the drop takes Share's place, and Share is in More. */
+internal fun topBarHoldsShareBesideReading(widthDp: Int): Boolean = widthDp >= 600

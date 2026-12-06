@@ -93,6 +93,9 @@ class ViewerController {
     /** The Rename dialog of the top bar's name is open (#912). */
     var renaming by mutableStateOf(false)
 
+    /** Reading Mode's outline (its bookmarks, else the headings read so far) is open over the text. */
+    var readingOutline by mutableStateOf(false)
+
     /** Where File details' back arrow goes: the More sheet, or closed when the name in the top bar opened it (#525). */
     var fileDetailsBack = ViewerSheet.More
 
