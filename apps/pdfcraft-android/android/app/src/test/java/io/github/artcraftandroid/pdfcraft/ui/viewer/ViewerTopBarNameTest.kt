@@ -128,6 +128,14 @@ class ViewerTopBarNameTest {
         assertTrue("the drop is ${drop.width} dp wide", drop.width >= 46f - 0.01f && drop.right <= 404.01f)
     }
 
+    @Test @Config(qualifiers = "en-w404dp-h860dp-xhdpi")
+    fun withTheDropAndUnsavedChangesTheNameAndTheStateBothShowInFull() {
+        show(sample, 404, SaveState.Unsaved, drop = true)
+        assertWhole(sample, "404 dp with the drop, unsaved")
+        assertWhole("Unsaved changes", "404 dp with the drop, unsaved")
+        assertButtonsKeepTheirSize(sample, 404)
+    }
+
     @Test @Config(qualifiers = "en-w384dp-h832dp-xhdpi")
     fun aNameTooLongForTheBarIsStillCutInTheMiddle() {
         val long = "First Aid for the USMLE Step 1 2025"

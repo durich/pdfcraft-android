@@ -164,16 +164,74 @@ class ReadingFlowTest {
         val imprint = book(2, para(1, "Propietario", 212f, 6.5f), para(2, "Saint-Exupéry, Antoine de", 70f, 6f))
         assertEquals(listOf("Saint-Exupéry, Antoine de", "Propietario"), ReadingFlow.blocks(imprint, emptySet(), 6.5f).map { (it as ReadingBlock.Text).text })
         val columns = ReadingPage(1, 595f, 842f, listOf(
-            Paragraph(1, 1, "Left column.", floatArrayOf(40f, 300f, 280f, 600f), "", 10f, false, false, null),
-            Paragraph(1, 2, "Right column.", floatArrayOf(310f, 100f, 550f, 600f), "", 10f, false, false, null),
+            Paragraph(1, 1, "The left column of a paper starts here.", floatArrayOf(40f, 300f, 280f, 600f), "", 10f, false, false, null),
+            Paragraph(1, 2, "The right column of the paper goes on.", floatArrayOf(310f, 100f, 550f, 600f), "", 10f, false, false, null),
         ), emptyList(), false)
         assertFalse(ReadingFlow.oneColumn(columns.paragraphs))
-        assertEquals(listOf("Left column.", "Right column."), ReadingFlow.blocks(columns, emptySet(), 10f).map { (it as ReadingBlock.Text).text })
+        assertEquals(listOf("The left column of a paper starts here.", "The right column of the paper goes on."), ReadingFlow.blocks(columns, emptySet(), 10f).map { (it as ReadingBlock.Text).text })
     }
 
     @Test
-    fun aChapterNumeralATenthLargerThanTheTextIsAHeading() {
+    fun aChapterNumeralAFifthLargerThanTheTextIsAHeadingATenthIsNot() {
         assertTrue(ReadingFlow.isHeading(para(1, "II", 183f, 12f), 10f))
+        assertFalse(ReadingFlow.isHeading(para(1, "II", 183f, 11f), 10f))
+    }
+
+    @Test
+    fun aHyphenBeforeACapitalStaysInTheWord() {
+        assertEquals("Antoine de Saint-Exupéry", ReadingFlow.joined("Antoine de Saint-", "Exupéry"))
+        assertEquals("un sombrero", ReadingFlow.joined("un som-", "brero"))
+    }
+
+    @Test
+    fun listItemsBoldLinesAndLinesAcrossAPictureStayApart() {
+        fun texts(vararg ps: Paragraph, images: List<ReadingImage> = emptyList()) =
+            ReadingFlow.blocks(page(1, *ps, images = images), emptySet(), 11f).filterIsInstance<ReadingBlock.Text>().map { it.text }
+        // a) and b) are items, not one paragraph
+        assertEquals(2, texts(para(1, "Two things to bring:", 100f), para(2, "a) a hat and", 114f)).size + 0)
+        assertEquals(listOf("first item and", "b) second item"), texts(para(1, "first item and", 100f), para(2, "b) second item", 114f)))
+        // a body-sized bold subheading followed by lowercase text
+        val bold = Paragraph(0, 1, "Getting started with", floatArrayOf(72f, 100f, 520f, 113f), "Serif-Bold", 11f, true, false, null)
+        assertEquals(2, ReadingFlow.blocks(page(1, bold, para(2, "the reader opens a file.", 114f)), emptySet(), 11f).size)
+        // a drawing between two lines keeps them apart and stays between them
+        val drawing = ReadingImage(1, floatArrayOf(100f, 140f, 400f, 300f))
+        val out = ReadingFlow.blocks(page(1, para(1, "Then I drew. The little", 100f), para(2, "fellow looked closely.", 310f), images = listOf(drawing)), emptySet(), 11f)
+        assertEquals(listOf("text", "picture", "text"), out.map { if (it is ReadingBlock.Picture) "picture" else "text" })
+    }
+
+    @Test
+    fun cellsOfATableSideBySideAreNotJoined() {
+        val key = Paragraph(1, 1, "Weight of the parcel", floatArrayOf(72f, 100f, 250f, 113f), "", 11f, false, false, null)
+        val value = Paragraph(1, 2, "under two kilos", floatArrayOf(300f, 114f, 520f, 127f), "", 11f, false, false, null)
+        assertEquals(2, ReadingFlow.blocks(page(1, key, value), emptySet(), 11f).size)
+    }
+
+    @Test
+    fun reflowedTextIsNeverAHeading() {
+        val p = page(1, para(1, "A short reflowed line", 0f, 12f), reflowed = true)
+        val b = ReadingFlow.blocks(p, emptySet(), 9f).single() as ReadingBlock.Text
+        assertFalse(b.heading)
+    }
+
+    @Test
+    fun wordsInCapitalsAreNotRomanPageNumbersButFrontMatterNumeralsAre() {
+        for (t in listOf("MIX", "DIM", "MID", "CD", "DC")) assertFalse(t, ReadingFlow.isPageNumber(t))
+        for (t in listOf("i", "xiv", "XL", "cxx")) assertTrue(t, ReadingFlow.isPageNumber(t))
+    }
+
+    @Test
+    fun runningLinesWithArabicIndicPageNumbersRepeat() {
+        assertEquals(ReadingFlow.normalise("الفصل ٣"), ReadingFlow.normalise("الفصل ١٢"))
+        assertTrue(ReadingFlow.isPageNumber("١٢"))
+    }
+
+    @Test
+    fun arrangingAroundOnePageGivesWhatArrangingTheBookGives() {
+        val pages = (1..12).associateWith { n ->
+            page(n, para(1, "Body of page $n runs on and", 100f), para(2, "ends without a stop on page $n", 400f), para(3, "$n", 800f, 9f))
+        }
+        val whole = ReadingFlow.arrange(pages, 11f)
+        for (n in 1..12) assertEquals("page $n", whole[n], ReadingFlow.arrangeAround(pages, n, 11f))
     }
 
     @Test

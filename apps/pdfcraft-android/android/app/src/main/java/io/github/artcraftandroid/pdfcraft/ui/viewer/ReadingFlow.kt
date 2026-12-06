@@ -43,8 +43,9 @@ object ReadingFlow {
     /** Smallest picture side shown, in points: smaller ones are bullets, rules and ornaments. */
     const val MIN_PICTURE_SIDE = 48f
 
-    private val roman = Regex("(?i)^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$")
-    private val pageWords = Regex("(?i)^(página|pagina|pág\\.?|page|seite|s\\.|p\\.(?=\\s*\\d)|p(?=\\s+\\d)|страница|صفحة)\\s*")
+    // front matter runs to a few hundred at most: without D and M, words like "MIX" or "DIM" never read as numerals
+    private val roman = Regex("(?i)^c{0,3}(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$")
+    private val pageWords = Regex("(?i)^(página|pagina|pág\\.?|page|seite|s\\.|p\\.(?=\\s*\\p{Nd})|p(?=\\s+\\p{Nd})|страница|صفحة)\\s*")
     private val ofWords = Regex("(?i)\\s*/\\s*|\\s+(of|de|von|из|من)\\s+")
 
     /** Whether [text] reads as a page number: `7`, `vii`, `7/88`, `Page 7`, `Página 7 de 88`, `- 7 -`. */
@@ -58,7 +59,8 @@ object ReadingFlow {
     }
 
     /** [text] with digits and case folded away, to compare a running line across pages. */
-    private val digits = Regex("\\d+")
+    // any script's digits (Arabic-Indic ٠-٩ too), not only ASCII
+    private val digits = Regex("\\p{Nd}+")
     private val spaces = Regex("\\s+")
     private val doubleSpaces = Regex(" {2,}")
 
@@ -153,12 +155,27 @@ object ReadingFlow {
         return first.isLetter() && first.isLowerCase() && first.uppercaseChar() != first
     }
 
-    /** [last] and [next] read as one paragraph (a hyphen that split a word goes). */
+    /**
+     * [last] and [next] read as one paragraph. A hyphen that split a word goes; before a capital it
+     * belongs to the word ("Saint-" + "Exupéry" is "Saint-Exupéry").
+     */
     fun joined(last: String, next: String): String {
         val a = last.trimEnd()
         val b = next.trimStart()
-        return if (a.endsWith('-') && a.length > 1 && a[a.length - 2].isLetter()) a.dropLast(1) + b else "$a $b"
+        if (a.endsWith('-') && a.length > 1 && a[a.length - 2].isLetter()) {
+            return if (b.firstOrNull()?.isLowerCase() == true) a.dropLast(1) + b else a + b
+        }
+        return "$a $b"
     }
+
+    private val listMarker = Regex("^(\\(?[\\p{Nd}]{1,3}[.)]|\\(?[a-zA-Z][.)]|\\(?[ivxIVX]{1,5}[.)]|[•·▪◦‣*+\\-–—])\\s")
+
+    /** Whether [text] starts like an item of a list: `a)`, `2.`, `iv.`, `•`. */
+    fun startsListItem(text: String): Boolean = listMarker.containsMatchIn(text.trimStart())
+
+    /** Whether [a] and [b] are set alike: same weight, slant and (within half a point) size. */
+    fun sameStyle(a: Paragraph, b: Paragraph): Boolean =
+        a.bold == b.bold && a.italic == b.italic && kotlin.math.abs(a.size - b.size) < 0.6f
 
     /**
      * [page]'s blocks in reading order: its paragraphs in the engine's order (which already reads
@@ -171,9 +188,11 @@ object ReadingFlow {
      * without overlapping across it). Text beside a picture is still one column.
      */
     fun oneColumn(ps: List<Paragraph>): Boolean {
-        for (i in ps.indices) for (j in i + 1 until ps.size) {
-            val a = ps[i].box
-            val b = ps[j].box
+        // a bullet beside its text or a contents entry beside its page number is not a column
+        val wide = ps.filter { it.text.trim().length >= 25 }
+        for (i in wide.indices) for (j in i + 1 until wide.size) {
+            val a = wide[i].box
+            val b = wide[j].box
             val down = minOf(a[3], b[3]) - maxOf(a[1], b[1])
             val across = minOf(a[2], b[2]) - maxOf(a[0], b[0])
             if (down > 1f && across <= 0f) return false
@@ -186,12 +205,12 @@ object ReadingFlow {
      * paragraph of its own, a word hyphenated at the line's end) put back together: one goes on
      * into the next when [continues] says so and both are set alike.
      */
-    fun mergeLines(ps: List<Paragraph>, body: Float): List<Paragraph> {
+    fun mergeLines(ps: List<Paragraph>, body: Float, pictures: List<ReadingImage> = emptyList(), reflowed: Boolean = false): List<Paragraph> {
         val out = mutableListOf<Paragraph>()
         for (p in ps) {
             val last = out.lastOrNull()
-            if (last != null && last.italic == p.italic && kotlin.math.abs(last.size - p.size) < 0.6f &&
-                continues(last.text, p.text, isHeading(last, body), isHeading(p, body))
+            if (last != null && sameStyle(last, p) && !startsListItem(p.text) && (reflowed || adjoins(last, p, pictures)) &&
+                continues(last.text, p.text, !reflowed && isHeading(last, body), !reflowed && isHeading(p, body))
             ) {
                 out[out.size - 1] = last.copy(text = joined(last.text, p.text), box = floatArrayOf(
                     minOf(last.box[0], p.box[0]), minOf(last.box[1], p.box[1]), maxOf(last.box[2], p.box[2]), maxOf(last.box[3], p.box[3]),
@@ -201,16 +220,31 @@ object ReadingFlow {
         return out
     }
 
+    /**
+     * Whether [b] goes on right under [a]: no more than about a line's gap between them, side by
+     * side across the page (not cells of a table), and no picture in between.
+     */
+    fun adjoins(a: Paragraph, b: Paragraph, pictures: List<ReadingImage>): Boolean {
+        val gap = b.box[1] - a.box[3]
+        if (gap > maxOf(a.size, b.size) * 1.6f) return false
+        val across = minOf(a.box[2], b.box[2]) - maxOf(a.box[0], b.box[0])
+        if (across <= 0f) return false
+        val top = minOf(a.box[3], b.box[1])
+        val bottom = maxOf(a.box[3], b.box[1])
+        return pictures.none { it.rect[1] >= top - 1f && it.rect[3] <= bottom + 1f && it.rect[3] - it.rect[1] > 1f }
+    }
+
     fun blocks(page: ReadingPage, dropped: Set<Int>, body: Float): List<ReadingBlock> {
         val kept = page.paragraphs.filter { it.number !in dropped && it.text.isNotBlank() }
         // one column reads top to bottom (the engine lists text in the order it was drawn, which on
         // an imprint page can put the top block last); columns keep the engine's order
         val ordered = if (!page.reflowed && oneColumn(kept)) kept.sortedBy { it.box[1] } else kept
-        val texts = mergeLines(ordered, body)
         // a plate whose only text is its page number is still a picture page
-        val pictures = page.images.filter { showsPicture(it, page, texts.isNotEmpty()) }.sortedBy { it.rect[1] }
+        val pictures = page.images.filter { showsPicture(it, page, ordered.isNotEmpty()) }.sortedBy { it.rect[1] }
+        val texts = mergeLines(ordered, body, pictures, page.reflowed)
         val out = mutableListOf<ReadingBlock>()
-        fun text(p: Paragraph) = ReadingBlock.Text(p, p.text.replace('\n', ' ').replace(doubleSpaces, " ").trim(), isHeading(p, body))
+        // the text layer's fallback has no sizes (each paragraph says 12 pt): never a heading
+        fun text(p: Paragraph) = ReadingBlock.Text(p, p.text.replace('\n', ' ').replace(doubleSpaces, " ").trim(), !page.reflowed && isHeading(p, body))
         if (page.reflowed) {
             val (upper, lower) = pictures.partition { it.rect[1] < page.height / 2f }
             upper.forEach { out += ReadingBlock.Picture(it) }
@@ -241,7 +275,9 @@ object ReadingFlow {
             val rest = if (joinsNext[k - 1] == true) raw.getValue(k).drop(1) else raw.getValue(k)
             val last = rest.lastOrNull() as? ReadingBlock.Text
             val next = raw[k + 1]?.firstOrNull() as? ReadingBlock.Text
-            joinsNext[k] = last != null && next != null && continues(last.text, next.text, last.heading, next.heading)
+            // a footnote at the foot of a page never runs on into the text of the next
+            joinsNext[k] = last != null && next != null && sameStyle(last.paragraph, next.paragraph) &&
+                !startsListItem(next.text) && continues(last.text, next.text, last.heading, next.heading)
         }
         return raw.mapValues { (k, blocks) ->
             var shown = if (joinsNext[k - 1] == true) blocks.drop(1) else blocks
@@ -252,6 +288,21 @@ object ReadingFlow {
             }
             shown
         }
+    }
+
+    /** How many pages before one [arrangeAround] reads, for a paragraph that runs over several. */
+    const val JOIN_REACH = 4
+
+    /**
+     * [page]'s blocks as [arrange] gives them, worked out from the pages around it only (a few
+     * before, for a paragraph that runs on from them, and the one after), so a page that arrives
+     * costs the same in a long book as in a short one. Null while [page] isn't loaded.
+     */
+    fun arrangeAround(pages: Map<Int, ReadingPage>, page: Int, body: Float): List<ReadingBlock>? {
+        if (!pages.containsKey(page)) return null
+        val near = (page - JOIN_REACH - 2..page + 3).mapNotNull { k -> pages[k]?.let { k to it } }.toMap()
+        // the pages at the window's edges only lend their neighbours' running lines and joins
+        return arrange(near, body)[page]
     }
 
     /**

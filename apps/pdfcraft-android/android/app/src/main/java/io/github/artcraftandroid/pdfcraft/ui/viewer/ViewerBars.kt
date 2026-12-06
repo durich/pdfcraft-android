@@ -976,6 +976,16 @@ private fun SaveStateLabel(state: SaveState, onClick: () -> Unit, compact: Boole
     ) {
         Icon(icon, null, tint = look.icon, modifier = Modifier.size(if (compact) 12.dp else 14.dp))
         Spacer(Modifier.width(4.dp))
-        Text(stringResource(label), color = look.text, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        // a step smaller where the bar is tight (the Reading mode drop beside it on a 404 dp phone), as the name does
+        androidx.compose.foundation.layout.BoxWithConstraints {
+            val text = stringResource(label)
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val fitted = remember(text, constraints.maxWidth) {
+                listOf(12f, 11f, 10.5f).firstOrNull { sp ->
+                    measurer.measure(text, TextStyle(fontSize = sp.sp), maxLines = 1, softWrap = false).size.width <= constraints.maxWidth
+                } ?: 10.5f
+            }
+            Text(text, color = look.text, fontSize = fitted.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
     }
 }

@@ -336,8 +336,8 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
         val gesturesForTool = ctl.tool == ViewerTool.None || ctl.tool == ViewerTool.Edit
         if (vm.settings.readingMode) ReadingModeContent(
             vm, doc,
-            // the text stays put when the bars hide, as the pages do
-            top = with(density) { (statusPx + topPx).toDp() },
+            // the text stays put when the bars hide, as the pages do; the tab strip is part of the bars
+            top = with(density) { (statusPx + topPx + stripPx).toDp() },
             bottom = with(density) { doc.viewer.padBottom.toDp() },
             onTap = { ctl.toggleBars() },
             outlineOpen = ctl.readingOutline,
