@@ -1,5 +1,26 @@
 # Android engine compatibility and upgrade plan
 
+## Syncing with upstream
+
+The engine (`crates/` and `vendor/`) follows **stable** `storytold/pdfcraft` releases, never `main`
+or nightlies. The pinned release and every file's provenance are in
+`docs/android-engine-source.json` and `docs/android-engine-provenance-lock.json`. Every Monday,
+`.github/workflows/upstream-watch.yml` opens an issue when a newer stable release is out.
+
+1. On a new branch, run `python3 scripts/sync_upstream_engine.py --to vX.Y.Z` (`--dry-run` first
+   to see the plan). It does the per-file three-way merge (base: the pinned release; ours: this
+   tree; theirs: the new release), takes `vendor/hayro*` and `vendor/craft-pdf` from the
+   craft-libs revision the release pins, bumps that revision and the workspace version in
+   `Cargo.toml`, re-pins the inventory and lock, and writes `target/engine-sync/X.Y.Z.md`.
+2. Resolve conflict markers. Read upstream's `Cargo.toml` changes in the report and add any new
+   workspace dependency an engine crate now needs.
+3. `cargo update -w`, then the CI test commands (`.github/workflows/android-update.yml`).
+4. Write a reason for every `TODO(sync)` entry in the lock; `scripts/verify_android_engine_source.py`
+   (run by CI) refuses them.
+5. Move the report to `docs/ANDROID_ENGINE_X.Y.Z_UPGRADE.md`, adding what changed upstream that
+   reaches Android and what was and was not verified, and note the sync in `docs/ANDROID_HANDOVER.md`.
+6. Build the APK and try it on a phone before releasing.
+
 **Sources pinned for audit (2026-11-06):** `storytold/pdfcraft` `5aaa8186fd88d4c59f139665ff7809bd03775626` (`0.18.1` workspace) and the Android fork `c1d26a88b980f5d896fcb9ad8d797ca72074d64b` (`0.14.0` workspace).
 
 ## What Android already uses

@@ -1,0 +1,64 @@
+name: Upstream engine release watch
+
+# Weekly: is there a stable storytold/pdfcraft release newer than the one the engine is pinned to
+# (docs/android-engine-provenance-lock.json)? If so, open one issue with the sync plan (a dry run of
+# scripts/sync_upstream_engine.py). The sync itself is run by hand, reviewed and tested in a PR.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Check for a newer upstream release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Plan a sync to the newest stable release
+        id: plan
+        run: |
+          set -euo pipefail
+          pinned="$(python3 -c 'import json;print(json.load(open("docs/android-engine-provenance-lock.json"))["source_tag"])')"
+          newest="$(git ls-remote --tags --refs https://github.com/storytold/pdfcraft \
+            | sed -n 's|.*refs/tags/\(v[0-9]*\.[0-9]*\.[0-9]*\)$|\1|p' | sort -V | tail -1)"
+          echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
+          echo "newest=$newest" >> "$GITHUB_OUTPUT"
+          if [ "$pinned" = "$newest" ]; then
+            echo "Engine is on the newest stable release ($pinned)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 scripts/sync_upstream_engine.py --to "$newest" --dry-run | tee "$RUNNER_TEMP/plan.txt"
+      - name: Open an issue for the new release
+        if: steps.plan.outputs.newest != steps.plan.outputs.pinned
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED: ${{ steps.plan.outputs.pinned }}
+          NEWEST: ${{ steps.plan.outputs.newest }}
+        run: |
+          set -euo pipefail
+          title="Engine: sync with upstream PdfCraft $NEWEST"
+          if gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[].number' | grep -q .; then
+            echo "An issue for $NEWEST is already open." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "Upstream [storytold/pdfcraft $NEWEST](https://github.com/storytold/pdfcraft/releases/tag/$NEWEST) is out; the engine is pinned to $PINNED."
+            echo
+            echo 'Dry run of `scripts/sync_upstream_engine.py`:'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/plan.txt"
+            echo '```'
+            echo
+            echo "To sync: on a new branch, \`python3 scripts/sync_upstream_engine.py --to $NEWEST\`, then follow the steps in the report it writes (docs/android-engine-upgrade.md, \"Syncing with upstream\")."
+          } > "$RUNNER_TEMP/body.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
