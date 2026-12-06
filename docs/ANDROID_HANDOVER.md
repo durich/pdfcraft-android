@@ -1,11 +1,16 @@
 # PdfCraft Android - development handover
 
-## CURRENT STATE — 2026-12-03
+## CURRENT STATE — 2026-12-06
 
-- Engine: upstream PdfCraft v0.23.0 ([`ANDROID_ENGINE_0.23.0_UPGRADE.md`](ANDROID_ENGINE_0.23.0_UPGRADE.md)). Upstream v0.23.2 is out; whether to sync is #1025.
+- Engine: upstream PdfCraft v0.23.2 ([`ANDROID_ENGINE_0.23.2_UPGRADE.md`](ANDROID_ENGINE_0.23.2_UPGRADE.md)). Syncs now run with `scripts/sync_upstream_engine.py`; how: [`android-engine-upgrade.md`](android-engine-upgrade.md#syncing-with-upstream).
 - Latest release: 2026.12.4 (2026120042), stable channel. Next release: 2026.12.5.
 - Scanner: the `org.folioscan` scanner (app code under `apps/pdfcraft-android/android/app/src/main/java/org/folioscan`, Rust in `apps/pdfcraft-android/scan`). The old Compose scanner was deleted in #898, and its tracking issue #286 was closed on 2026-11-30; it stays only as history. Scanner state and rules: [`ANDROID_SCAN_HANDOVER.md`](ANDROID_SCAN_HANDOVER.md).
 - Sections below are newest first within each kind, and record what was true on their date.
+
+## ENGINE v0.23.2 — 2026-12-06
+
+- The Rust engine moves from upstream v0.23.0 to v0.23.2 (v0.23.1 included), craft-libs `0a6e42b8` to `9888a585`, the first sync made with `scripts/sync_upstream_engine.py`: 22 files taken, 3 merged cleanly, no conflicts, all Android adaptations kept. Details: [`ANDROID_ENGINE_0.23.2_UPGRADE.md`](ANDROID_ENGINE_0.23.2_UPGRADE.md).
+- Not yet run on a phone with these changes.
 
 ## ENGINE v0.23.0 — 2026-11-30
 
