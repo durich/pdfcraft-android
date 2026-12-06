@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,18 +74,27 @@ private const val PICTURE_CACHE_BYTES = 32 * 1024 * 1024
  * One page as Reading Mode reads it: its paragraphs (the engine's editable paragraphs, else the
  * text layer joined into paragraphs) and the pictures it draws. Null when the engine is gone.
  */
+/** [block]'s result, or null when it fails; a cancellation still cancels. */
+private inline fun <T> orNull(block: () -> T): T? = try {
+    block()
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
+}
+
 private suspend fun loadReadingPage(vm: AppViewModel, doc: OpenDocument, page: Int): ReadingPage? {
     val eng = vm.engine ?: return null
     val size = doc.info.pages.getOrNull(page) ?: return null
     var reflowed = false
-    val paragraphs = runCatching { eng.tool("text_paragraphs", mapOf("doc" to doc.id, "page" to page + 1)) }.getOrNull()
+    val paragraphs = orNull { eng.tool("text_paragraphs", mapOf("doc" to doc.id, "page" to page + 1)) }
         ?.optJSONArray("paragraphs")?.let { paragraphsFromJson(page, it) }.orEmpty()
         .ifEmpty {
             // most PDFs from browsers, and files that refuse copying: the text layer's lines
             reflowed = true
             vm.commenting.reflowParagraphs(doc, page)
         }
-    val list = runCatching { eng.tool("page_images", mapOf("doc" to doc.id, "page" to page + 1)) }.getOrNull()?.optJSONArray("images")
+    val list = orNull { eng.tool("page_images", mapOf("doc" to doc.id, "page" to page + 1)) }?.optJSONArray("images")
     val images = (0 until (list?.length() ?: 0)).mapNotNull { i ->
         val o = list?.optJSONObject(i) ?: return@mapNotNull null
         // a picture its clip hides entirely has no visible rect: nothing to show
@@ -110,8 +120,9 @@ fun ReadingModeContent(
     onTap: () -> Unit,
     outlineOpen: Boolean = false,
     onOutlineClose: () -> Unit = {},
+    /** Where the outline starts: under the bars and the tab strip. */
+    outlineTop: Dp = top,
 ) {
-    val c = pdfColors
     val night = doc.controller.nightMode
     val colors = doc.controller.readingColors
     val palette = colors.takeIf { it.recolorsDocument }
@@ -137,47 +148,44 @@ fun ReadingModeContent(
             override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
         }
     }
-    suspend fun ensure(page: Int) {
+    // loads run in this view's scope, not an item's: a page scrolled away mid-load still arrives
+    // for the page next to it that waits on it, and a load another item already started is not lost
+    fun ensure(page: Int) {
         if (page !in 0 until doc.pageCount || pages.containsKey(page) || !loading.add(page)) return
-        try {
-            val read = loadReadingPage(vm, doc, page)
-            // a page scrolled away mid-load was cancelled (the engine calls swallow that): keep nothing
-            if (read != null && kotlin.coroutines.coroutineContext.isActive) pages[page] = read
-        } finally {
-            loading.remove(page)
+        val into = pages
+        scope.launch {
+            try {
+                loadReadingPage(vm, doc, page)?.let { into[page] = it }
+            } finally {
+                loading.remove(page)
+            }
         }
     }
     val body by remember(pages) { derivedStateOf { ReadingFlow.bodySize(pages.values) } }
-    // each page's blocks before any joining across pages
-    fun rawBlocks(page: Int): List<ReadingBlock>? {
-        val p = pages[page] ?: return null
-        val neighbours = (page - 2..page + 2).mapNotNull { pages[it] }
-        return ReadingFlow.blocks(p, ReadingFlow.runningLines(p, neighbours, body), body)
-    }
-    // a paragraph the page break cut: the earlier page shows it whole, the later one leaves it out
-    fun joinsNext(page: Int): Boolean {
-        val here = rawBlocks(page)?.lastOrNull() as? ReadingBlock.Text ?: return false
-        val there = rawBlocks(page + 1)?.firstOrNull() as? ReadingBlock.Text ?: return false
-        return ReadingFlow.continues(here.text, there.text, here.heading, there.heading)
-    }
-    fun shownBlocks(page: Int): List<ReadingBlock>? {
-        var blocks = rawBlocks(page) ?: return null
-        if (page > 0 && joinsNext(page - 1)) blocks = blocks.drop(1)
-        if (joinsNext(page)) {
-            val last = blocks.lastOrNull() as? ReadingBlock.Text
-            val next = rawBlocks(page + 1)?.firstOrNull() as? ReadingBlock.Text
-            if (last != null && next != null) blocks = blocks.dropLast(1) + last.copy(text = ReadingFlow.joined(last.text, next.text))
-        }
-        return blocks
+    // every loaded page's blocks, worked out again only when a page arrives (not as the text size changes)
+    val arranged by remember(pages) { derivedStateOf { ReadingFlow.arrange(pages.toMap(), body) } }
+    val topPx = with(LocalDensity.current) { top.toPx() }
+    // a page brought to the top lies under the bars there: show its start below them
+    suspend fun goTo(page: Int) {
+        list.scrollToItem(page.coerceIn(0, (doc.pageCount - 1).coerceAtLeast(0)))
+        if (page > 0) list.scrollBy(-topPx)
     }
     val start = remember(doc) { list.firstVisibleItemIndex }
     var settled by remember(doc) { mutableStateOf(false) }
-    LaunchedEffect(doc) {
+    LaunchedEffect(doc, doc.info.generation) {
         // the pages above the first one grow as their text arrives: once they have, come back to
-        // the top of the page the viewer was on
-        snapshotFlow { (maxOf(0, start - 1)..minOf(doc.pageCount - 1, start + 1)).all { pages.containsKey(it) } }.first { it }
+        // the top of the page the viewer was on, unless the reader has moved on already
+        if (settled) return@LaunchedEffect
+        val around = maxOf(0, start - 1)..minOf(doc.pageCount - 1, start + 1)
+        around.forEach { ensure(it) }
+        kotlinx.coroutines.withTimeoutOrNull(4000) { snapshotFlow { around.all { pages.containsKey(it) } }.first { it } }
         androidx.compose.runtime.withFrameNanos { }
-        list.scrollToItem(start)
+        if (!settled) goTo(start)
+        settled = true
+    }
+    // a scroll by the reader settles the list too: it is where they are now
+    LaunchedEffect(list) {
+        snapshotFlow { list.isScrollInProgress }.first { it }
         settled = true
     }
     // the page being read is kept pending for the canvas (and for reopening) and shown on it now if it can be
@@ -187,6 +195,7 @@ fun ReadingModeContent(
             doc.viewer.goToPage(it)
         }
     }
+    androidx.activity.compose.BackHandler(enabled = outlineOpen) { onOutlineClose() }
     val textStyle = TextStyle(textDirection = TextDirection.Content)
     Box(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -224,7 +233,7 @@ fun ReadingModeContent(
                         // the next page decides whether this one's last paragraph goes on there
                         ensure(page + 1)
                     }
-                    val blocks = shownBlocks(page)
+                    val blocks = arranged[page]
                     // a page still loading holds a screen's height, so the list can't settle on the wrong page
                     Column(
                         Modifier.fillMaxWidth().then(if (blocks == null) Modifier.fillParentMaxHeight() else Modifier)
@@ -237,15 +246,19 @@ fun ReadingModeContent(
                             else -> for ((i, b) in blocks.withIndex()) {
                                 if (i > 0) Spacer(Modifier.height((size * 0.8f).dp))
                                 when (b) {
-                                    is ReadingBlock.Text -> Text(
+                                    is ReadingBlock.Text -> {
+                                        val font = size * if (b.heading) (b.paragraph.size / body).coerceIn(1.15f, 1.8f) else 1f
+                                        Text(
                                         b.text,
                                         color = ink,
                                         style = textStyle,
-                                        fontSize = (size * if (b.heading) (b.paragraph.size / body).coerceIn(1.15f, 1.8f) else 1f).sp,
-                                        lineHeight = (size * if (b.heading) 1.35f else 1.5f).sp,
+                                        fontSize = font.sp,
+                                        // from the line's own size, so a heading that wraps never overlaps itself
+                                        lineHeight = (font * if (b.heading) 1.3f else 1.5f).sp,
                                         fontWeight = if (b.heading || b.paragraph.bold) FontWeight.SemiBold else FontWeight.Normal,
                                         fontStyle = if (b.paragraph.italic) FontStyle.Italic else FontStyle.Normal,
-                                    )
+                                        )
+                                    }
                                     is ReadingBlock.Picture -> pages[page]?.let { p ->
                                         ReadingPicture(doc, p, b.image, columnPx, colorsKey = colors.hashCode(), night = night && palette == null, cache = pictures)
                                     }
@@ -257,10 +270,11 @@ fun ReadingModeContent(
             }
         }
         if (outlineOpen) ReadingOutline(
-            vm, doc, pages, body, top = top,
+            vm, doc, arranged, top = outlineTop,
             onPick = { page ->
                 onOutlineClose()
-                scope.launch { list.scrollToItem(page.coerceIn(0, (doc.pageCount - 1).coerceAtLeast(0))) }
+                settled = true
+                scope.launch { goTo(page) }
             },
             onClose = onOutlineClose,
         )
@@ -279,7 +293,7 @@ private fun ReadingPicture(
     night: Boolean,
     cache: android.util.LruCache<String, ImageBitmap>,
 ) {
-    val tile = remember(image, columnPx) { ReadingFlow.pictureTile(image, page.width, page.height, columnPx) } ?: return
+    val tile = remember(image, columnPx, page.width, page.height) { ReadingFlow.pictureTile(image, page.width, page.height, columnPx) } ?: return
     val key = "${doc.info.generation}:${page.page}:${image.number}:$columnPx:$colorsKey"
     var bitmap by remember(key) { mutableStateOf(cache.get(key)) }
     LaunchedEffect(key) {
@@ -294,9 +308,10 @@ private fun ReadingPicture(
     // the picture's own width when it is narrower than the column, centred; never wider
     // its printed size (a point is 1/72 inch, a dp 1/160), never wider than the column
     val column = with(LocalDensity.current) { columnPx.toDp() }
-    val shown = minOf(column, (image.width * 160f / 72f).dp)
+    // the part of it on the page (the tile is clamped to the page; so is this)
+    val shown = minOf(column, (tile.width / tile.scale * 160f / 72f).dp)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val modifier = Modifier.width(shown).aspectRatio(image.width / image.height).clip(RoundedCornerShape(2.dp))
+        val modifier = Modifier.width(shown).aspectRatio(tile.width.toFloat() / tile.height).clip(RoundedCornerShape(2.dp))
         val b = bitmap
         if (b == null) Box(modifier.background(Color.Gray.copy(alpha = 0.12f)))
         else Image(b, null, modifier, contentScale = ContentScale.Fit, colorFilter = if (night) nightInvertFilter else null)
@@ -311,8 +326,7 @@ private fun ReadingPicture(
 private fun ReadingOutline(
     vm: AppViewModel,
     doc: OpenDocument,
-    pages: Map<Int, ReadingPage>,
-    body: Float,
+    arranged: Map<Int, List<ReadingBlock>>,
     top: Dp,
     onPick: (Int) -> Unit,
     onClose: () -> Unit,
@@ -322,8 +336,11 @@ private fun ReadingOutline(
     LaunchedEffect(doc, doc.info.generation) {
         bookmarks = if (doc.info.hasOutline) vm.outline(doc).mapNotNull { e -> e.page?.let { Triple(e.title, it.toInt(), e.level.toInt()) } } else emptyList()
     }
-    val entries = bookmarks?.takeIf { it.isNotEmpty() } ?: pages.toSortedMap().flatMap { (page, p) ->
-        p.paragraphs.filter { !p.reflowed && ReadingFlow.isHeading(it, body) }.map { Triple(it.text.replace('\n', ' ').trim(), page, 0) }
+    // nothing until the bookmarks are read, so the headings don't flash before them
+    val marks = bookmarks ?: return
+    // the headings as Reading Mode shows them: page numbers and running heads are already gone
+    val entries = marks.takeIf { it.isNotEmpty() } ?: arranged.toSortedMap().flatMap { (page, blocks) ->
+        blocks.filterIsInstance<ReadingBlock.Text>().filter { it.heading && !it.paragraph.box.all { v -> v == 0f } }.map { Triple(it.text, page, 0) }
     }
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))

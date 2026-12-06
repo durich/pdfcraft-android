@@ -44,7 +44,7 @@ object ReadingFlow {
     const val MIN_PICTURE_SIDE = 48f
 
     private val roman = Regex("(?i)^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$")
-    private val pageWords = Regex("(?i)^(página|pagina|pág\\.?|page|seite|s\\.|p\\.?|страница|صفحة)\\s*")
+    private val pageWords = Regex("(?i)^(página|pagina|pág\\.?|page|seite|s\\.|p\\.(?=\\s*\\d)|p(?=\\s+\\d)|страница|صفحة)\\s*")
     private val ofWords = Regex("(?i)\\s*/\\s*|\\s+(of|de|von|из|من)\\s+")
 
     /** Whether [text] reads as a page number: `7`, `vii`, `7/88`, `Page 7`, `Página 7 de 88`, `- 7 -`. */
@@ -58,8 +58,12 @@ object ReadingFlow {
     }
 
     /** [text] with digits and case folded away, to compare a running line across pages. */
+    private val digits = Regex("\\d+")
+    private val spaces = Regex("\\s+")
+    private val doubleSpaces = Regex(" {2,}")
+
     fun normalise(text: String): String =
-        text.lowercase().replace(Regex("\\d+"), "#").replace(Regex("\\s+"), " ").trim()
+        text.lowercase().replace(digits, "#").replace(spaces, " ").trim()
 
     private fun inMargin(p: Paragraph, pageHeight: Float): Boolean {
         if (pageHeight <= 0f) return false
@@ -83,7 +87,12 @@ object ReadingFlow {
             // without sizes a chapter's "II" can't be told from a page "ii": only figures count here
             return listOf(ps.first(), ps.last()).filter { isPageNumber(it.text) && it.text.any(Char::isDigit) }.map { it.number }.toSet()
         }
-        val candidates = ps.filter { it.text.length <= RUNNING_MAX_CHARS && inMargin(it, page.height) && !isHeading(it, body) }
+        // a page number set larger than the text around it (common on a sparse page) still goes:
+        // only figures count there, so a chapter's "II" stays a heading
+        val candidates = ps.filter {
+            it.text.length <= RUNNING_MAX_CHARS && inMargin(it, page.height) &&
+                (!isHeading(it, body) || (isPageNumber(it.text) && it.text.any(Char::isDigit)))
+        }
         if (candidates.isEmpty()) return emptySet()
         val elsewhere = neighbours.filter { it.page != page.page && !it.reflowed }.map { n ->
             n.paragraphs.filter { it.text.length <= RUNNING_MAX_CHARS && inMargin(it, n.height) }.map { normalise(it.text) }.toSet()
@@ -98,12 +107,12 @@ object ReadingFlow {
      * covering a page that also has text (a background, a watermark, a scanned page under its OCR
      * text). On a page with no text the whole-page picture is the page, and is shown.
      */
-    fun showsPicture(image: ReadingImage, page: ReadingPage): Boolean {
+    fun showsPicture(image: ReadingImage, page: ReadingPage, hasText: Boolean = page.paragraphs.isNotEmpty()): Boolean {
         if (image.width < MIN_PICTURE_SIDE || image.height < MIN_PICTURE_SIDE) return false
         val pageArea = page.width * page.height
         if (pageArea <= 0f) return true
         val covers = image.width * image.height >= pageArea * 0.9f
-        return !(covers && page.paragraphs.isNotEmpty())
+        return !(covers && hasText)
     }
 
     /**
@@ -123,7 +132,7 @@ object ReadingFlow {
     }
 
     /** Whether [p] is a heading: set clearly larger than the body, and short. */
-    fun isHeading(p: Paragraph, body: Float): Boolean = p.size > body * 1.2f && p.text.length <= 160
+    fun isHeading(p: Paragraph, body: Float): Boolean = p.size >= body * 1.15f && p.text.length <= 160
 
     private const val ENDS_SENTENCE = ".!?:;\"”»)]…。！？"
 
@@ -157,11 +166,51 @@ object ReadingFlow {
      * paragraph that starts below its top. A reflowed page has no boxes: its pictures go first
      * when they sit in the upper half of the page, else last.
      */
+    /**
+     * Whether [ps] sit in one column: no two of them side by side (overlapping down the page
+     * without overlapping across it). Text beside a picture is still one column.
+     */
+    fun oneColumn(ps: List<Paragraph>): Boolean {
+        for (i in ps.indices) for (j in i + 1 until ps.size) {
+            val a = ps[i].box
+            val b = ps[j].box
+            val down = minOf(a[3], b[3]) - maxOf(a[1], b[1])
+            val across = minOf(a[2], b[2]) - maxOf(a[0], b[0])
+            if (down > 1f && across <= 0f) return false
+        }
+        return true
+    }
+
+    /**
+     * [ps] with the paragraphs the engine split at a line (an indented first line read as a
+     * paragraph of its own, a word hyphenated at the line's end) put back together: one goes on
+     * into the next when [continues] says so and both are set alike.
+     */
+    fun mergeLines(ps: List<Paragraph>, body: Float): List<Paragraph> {
+        val out = mutableListOf<Paragraph>()
+        for (p in ps) {
+            val last = out.lastOrNull()
+            if (last != null && last.italic == p.italic && kotlin.math.abs(last.size - p.size) < 0.6f &&
+                continues(last.text, p.text, isHeading(last, body), isHeading(p, body))
+            ) {
+                out[out.size - 1] = last.copy(text = joined(last.text, p.text), box = floatArrayOf(
+                    minOf(last.box[0], p.box[0]), minOf(last.box[1], p.box[1]), maxOf(last.box[2], p.box[2]), maxOf(last.box[3], p.box[3]),
+                ))
+            } else out += p
+        }
+        return out
+    }
+
     fun blocks(page: ReadingPage, dropped: Set<Int>, body: Float): List<ReadingBlock> {
-        val texts = page.paragraphs.filter { it.number !in dropped && it.text.isNotBlank() }
-        val pictures = page.images.filter { showsPicture(it, page) }.sortedBy { it.rect[1] }
+        val kept = page.paragraphs.filter { it.number !in dropped && it.text.isNotBlank() }
+        // one column reads top to bottom (the engine lists text in the order it was drawn, which on
+        // an imprint page can put the top block last); columns keep the engine's order
+        val ordered = if (!page.reflowed && oneColumn(kept)) kept.sortedBy { it.box[1] } else kept
+        val texts = mergeLines(ordered, body)
+        // a plate whose only text is its page number is still a picture page
+        val pictures = page.images.filter { showsPicture(it, page, texts.isNotEmpty()) }.sortedBy { it.rect[1] }
         val out = mutableListOf<ReadingBlock>()
-        fun text(p: Paragraph) = ReadingBlock.Text(p, p.text.replace('\n', ' ').replace(Regex(" {2,}"), " ").trim(), isHeading(p, body))
+        fun text(p: Paragraph) = ReadingBlock.Text(p, p.text.replace('\n', ' ').replace(doubleSpaces, " ").trim(), isHeading(p, body))
         if (page.reflowed) {
             val (upper, lower) = pictures.partition { it.rect[1] < page.height / 2f }
             upper.forEach { out += ReadingBlock.Picture(it) }
@@ -176,6 +225,33 @@ object ReadingFlow {
         }
         waiting.forEach { out += ReadingBlock.Picture(it) }
         return out
+    }
+
+    /**
+     * Every loaded page's blocks as Reading Mode shows them: running lines left out (compared with
+     * the pages around it), and a paragraph a page break cut shown whole on the earlier page and
+     * left out of the later one. A page whose only paragraph went back to the page before never
+     * passes a paragraph on itself, so a paragraph over three pages loses nothing. A page whose
+     * next page isn't loaded yet keeps its last paragraph as it is.
+     */
+    fun arrange(pages: Map<Int, ReadingPage>, body: Float): Map<Int, List<ReadingBlock>> {
+        val raw = pages.mapValues { (k, p) -> blocks(p, runningLines(p, (k - 2..k + 2).mapNotNull { pages[it] }, body), body) }
+        val joinsNext = HashMap<Int, Boolean>()
+        for (k in raw.keys.sorted()) {
+            val rest = if (joinsNext[k - 1] == true) raw.getValue(k).drop(1) else raw.getValue(k)
+            val last = rest.lastOrNull() as? ReadingBlock.Text
+            val next = raw[k + 1]?.firstOrNull() as? ReadingBlock.Text
+            joinsNext[k] = last != null && next != null && continues(last.text, next.text, last.heading, next.heading)
+        }
+        return raw.mapValues { (k, blocks) ->
+            var shown = if (joinsNext[k - 1] == true) blocks.drop(1) else blocks
+            if (joinsNext[k] == true) {
+                val last = shown.last() as ReadingBlock.Text
+                val next = raw.getValue(k + 1).first() as ReadingBlock.Text
+                shown = shown.dropLast(1) + last.copy(text = joined(last.text, next.text))
+            }
+            shown
+        }
     }
 
     /**

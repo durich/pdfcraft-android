@@ -88,6 +88,94 @@ class ReadingFlowTest {
         assertFalse(ReadingFlow.continues("جملة مفتوحة", "تكملة النص", false, false))
     }
 
+    private fun texts(arranged: Map<Int, List<ReadingBlock>>, page: Int) = arranged.getValue(page).map { (it as ReadingBlock.Text).text }
+
+    @Test
+    fun arrangeShowsACutParagraphWholeOnTheEarlierPage() {
+        val a = page(1, para(1, "Primero.", 100f), para(2, "Las personas grandes nunca comprenden nada por", 400f))
+        val b = page(2, para(1, "sí solas y es cansador.", 100f), para(2, "Debí, pues, elegir otro oficio.", 200f))
+        val out = ReadingFlow.arrange(mapOf(1 to a, 2 to b), 11f)
+        assertEquals(listOf("Primero.", "Las personas grandes nunca comprenden nada por sí solas y es cansador."), texts(out, 1))
+        assertEquals(listOf("Debí, pues, elegir otro oficio."), texts(out, 2))
+    }
+
+    @Test
+    fun aParagraphOverThreePagesLosesNothing() {
+        val a = page(1, para(1, "one two", 400f))
+        val b = page(2, para(1, "three four", 100f))
+        val c = page(3, para(1, "five six.", 100f), para(2, "Next.", 200f))
+        val out = ReadingFlow.arrange(mapOf(1 to a, 2 to b, 3 to c), 11f)
+        val all = (1..3).flatMap { texts(out, it) }.joinToString(" | ")
+        assertTrue(all, all.contains("one two three four"))
+        assertTrue(all, all.contains("five six."))
+        assertEquals(1, Regex("three four").findAll(all).count())
+        assertEquals(1, Regex("five six").findAll(all).count())
+    }
+
+    @Test
+    fun aPlateWhoseOnlyTextIsItsPageNumberKeepsItsPicture() {
+        val plate = ReadingImage(1, floatArrayOf(0f, 0f, 595f, 842f))
+        val p = page(5, para(1, "5", 815f, 9f), images = listOf(plate))
+        val out = ReadingFlow.arrange(mapOf(5 to p), 11f).getValue(5)
+        assertEquals(1, out.size)
+        assertTrue(out.single() is ReadingBlock.Picture)
+    }
+
+    @Test
+    fun wordsStartingWithPAreNotPageNumbers() {
+        for (t in listOf("pi", "pm", "pc", "px", "PIV")) assertFalse(t, ReadingFlow.isPageNumber(t))
+        assertTrue(ReadingFlow.isPageNumber("p 12"))
+    }
+
+    // El Principito (docs/samples), as the engine lists it: pages 354 x 496 pt
+    private fun book(n: Int, vararg ps: Paragraph, images: List<ReadingImage> = emptyList()) = ReadingPage(n, 354f, 496f, ps.toList(), images, false)
+
+    @Test
+    fun aPageNumberSetLargerThanATinyImprintStillGoes() {
+        // the imprint page is set in 6.5 pt, its page number in 8 pt
+        val imprint = book(2, para(1, "2", 467f, 8f, bottom = 478f), para(2, "Propietario", 212f, 6.5f), para(3, "Biblioteca del Congreso de la Nación", 222f, 6.5f))
+        assertEquals(setOf(1), ReadingFlow.runningLines(imprint, emptyList(), ReadingFlow.bodySize(listOf(imprint))))
+    }
+
+    @Test
+    fun theCoverShowsItsPictureOnceThePageNumberHasGone() {
+        val cover = book(1, para(1, "1", 467f, 8f, bottom = 478f), images = listOf(ReadingImage(1, floatArrayOf(0f, 0f, 354.33f, 494.08f))))
+        val out = ReadingFlow.arrange(mapOf(1 to cover), 6.5f).getValue(1)
+        assertTrue(out.single() is ReadingBlock.Picture)
+    }
+
+    @Test
+    fun linesTheEngineSplitAreOneParagraphAgain() {
+        val p7 = book(7,
+            para(1, "Mostré mi obra maestra a las personas grandes y les", 388f, 10f),
+            para(2, "pregunté si mi dibujo les asustaba.", 401f, 10f),
+            para(3, "Me contestaron: “¿Por qué habrá de asustar un som-", 414f, 10f),
+            para(4, "brero?”.", 427f, 10f),
+        )
+        val out = ReadingFlow.blocks(p7, emptySet(), 10f).map { (it as ReadingBlock.Text).text }
+        assertEquals(listOf(
+            "Mostré mi obra maestra a las personas grandes y les pregunté si mi dibujo les asustaba.",
+            "Me contestaron: “¿Por qué habrá de asustar un sombrero?”.",
+        ), out)
+    }
+
+    @Test
+    fun oneColumnReadsTopToBottomWhateverOrderTheEngineListed() {
+        val imprint = book(2, para(1, "Propietario", 212f, 6.5f), para(2, "Saint-Exupéry, Antoine de", 70f, 6f))
+        assertEquals(listOf("Saint-Exupéry, Antoine de", "Propietario"), ReadingFlow.blocks(imprint, emptySet(), 6.5f).map { (it as ReadingBlock.Text).text })
+        val columns = ReadingPage(1, 595f, 842f, listOf(
+            Paragraph(1, 1, "Left column.", floatArrayOf(40f, 300f, 280f, 600f), "", 10f, false, false, null),
+            Paragraph(1, 2, "Right column.", floatArrayOf(310f, 100f, 550f, 600f), "", 10f, false, false, null),
+        ), emptyList(), false)
+        assertFalse(ReadingFlow.oneColumn(columns.paragraphs))
+        assertEquals(listOf("Left column.", "Right column."), ReadingFlow.blocks(columns, emptySet(), 10f).map { (it as ReadingBlock.Text).text })
+    }
+
+    @Test
+    fun aChapterNumeralATenthLargerThanTheTextIsAHeading() {
+        assertTrue(ReadingFlow.isHeading(para(1, "II", 183f, 12f), 10f))
+    }
+
     @Test
     fun theBodySizeIsTheSizeMostTextIsSetIn() {
         val title = page(0, para(1, "MCH BD 2009", 100f, 40f), para(2, "Manual del Usuario", 200f, 18f))

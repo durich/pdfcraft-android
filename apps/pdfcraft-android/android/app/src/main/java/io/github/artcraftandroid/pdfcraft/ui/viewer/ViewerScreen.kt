@@ -342,6 +342,7 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
             onTap = { ctl.toggleBars() },
             outlineOpen = ctl.readingOutline,
             onOutlineClose = { ctl.readingOutline = false },
+            outlineTop = with(density) { (statusPx + topPx + stripPx).toDp() },
         ) else PageCanvas(
             state = doc.viewer,
             images = doc.images,
@@ -623,7 +624,8 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                     } else {
                         val fa = vm.editor.fieldActions
                         // the water drop: always in Reading Mode (it has no Search), else where the bar has room
-                        val readingDrop: (() -> Unit)? = if (!dockMode && (vm.settings.readingMode || topBarHoldsReading(config.screenWidthDp))) ({
+                        // (in Reading Mode the dock is hidden, so the bar keeps the way out there too)
+                        val readingDrop: (() -> Unit)? = if (ctl.tool == ViewerTool.None && (vm.settings.readingMode || (!dockMode && topBarHoldsReading(config.screenWidthDp)))) ({
                             selection.clear()
                             vm.settings.toggleReadingMode(doc)
                         }) else null
@@ -658,7 +660,7 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                             onDocName = { selection.clear(); ctl.fileDetailsBack = ViewerSheet.None; ctl.sheet = ViewerSheet.FileDetails },
                             onDocRename = { selection.clear(); ctl.sheet = ViewerSheet.None; ctl.renaming = true },
                             // Reading Mode's Contents is its own outline, which goes to a page in the reflowed text
-                            onContents = if (dockMode) null else if (vm.settings.readingMode) ({ ctl.readingOutline = !ctl.readingOutline }) else ({
+                            onContents = if (vm.settings.readingMode) ({ ctl.readingOutline = !ctl.readingOutline }) else if (dockMode) null else ({
                                 selection.clear()
                                 toggleContentsFromButton(doc)
                             }),
