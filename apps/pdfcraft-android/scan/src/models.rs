@@ -30,7 +30,7 @@ pub struct ModelSpec {
 
 /// Every optional model is an asset of a release of this repository whose tag starts with
 /// `scan-models-`; the app refuses any other address (`engine/ModelDownload.kt` checks the same).
-pub const PACK_URL_PREFIX: &str = "https://github.com/MohamedRef/pdfcraft-android/releases/download/scan-models-";
+pub const PACK_URL_PREFIX: &str = "https://github.com/durich/pdfcraft-android/releases/download/scan-models-";
 
 /// The document detector (#290): DocQuadNet-256 from MakeACopy.
 pub const EDGES: &str = "edges";

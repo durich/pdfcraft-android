@@ -105,7 +105,7 @@ internal fun settingsStack(page: SettingsPage): List<SettingsPage> = when (page)
 }
 
 /** PdfCraft for Android's own repository: its help, its issues and its source. */
-private const val APP_REPO = "https://github.com/MohamedRef/pdfcraft-android"
+private const val APP_REPO = "https://github.com/durich/pdfcraft-android"
 
 @Composable
 fun SettingsScreen(vm: AppViewModel) {

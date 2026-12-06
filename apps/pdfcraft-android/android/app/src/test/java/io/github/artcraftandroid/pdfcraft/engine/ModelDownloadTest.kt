@@ -112,7 +112,7 @@ class ModelDownloadTest {
     fun onlyThisRepositorysModelReleasesAndGitHubHostsAreTrusted() {
         assertTrue(ModelDownload.trusted(pack))
         assertFalse(ModelDownload.trusted(pack.copy(url = "https://example.com/scan-flatten.onnx")))
-        assertFalse(ModelDownload.trusted(pack.copy(url = "http://github.com/MohamedRef/pdfcraft-android/releases/download/scan-models-1/scan-flatten.onnx")))
+        assertFalse(ModelDownload.trusted(pack.copy(url = "http://github.com/durich/pdfcraft-android/releases/download/scan-models-1/scan-flatten.onnx")))
         assertFalse(ModelDownload.trusted(pack.copy(url = ModelDownload.URL_PREFIX + "1/other.onnx")))
         assertFalse(ModelDownload.trusted(pack.copy(file = "../x.onnx", url = ModelDownload.URL_PREFIX + "1/../x.onnx")))
         assertFalse(ModelDownload.trusted(pack.copy(bytes = ModelDownload.MAX_BYTES + 1)))

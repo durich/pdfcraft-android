@@ -43,7 +43,7 @@ class ApkUpdatesTest {
     @Test fun arm64BuildCodeIsComputedForDownload() {
         val update = ApkUpdate(
             "0.0.7-beta.3", "Beta", 703L, "pdfcraft-android-0.0.7-beta.3.apk",
-            "https://github.com/MohamedRef/pdfcraft-android/releases/download/v0.0.7-beta.3/pdfcraft-android-0.0.7-beta.3.apk",
+            "https://github.com/durich/pdfcraft-android/releases/download/v0.0.7-beta.3/pdfcraft-android-0.0.7-beta.3.apk",
             "2026-11-06", "", 1048576L, "a".repeat(64),
         )
         assertEquals(7032L, update.apkVersionCode)

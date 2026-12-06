@@ -320,7 +320,7 @@ android {
     externalNativeBuild.ndkBuild.path = file("src/main/cpp/Android.mk")
 
     defaultConfig {
-        applicationId = "io.github.mohamedref.pdfcraft"
+        applicationId = "ws.geotech.pdfviewercraft"
         minSdk = minApi
         targetSdk = 36
         versionCode = appVersionCode

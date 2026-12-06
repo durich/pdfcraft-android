@@ -64,7 +64,7 @@ internal data class PackResult(
  */
 internal object ModelDownload {
     /** Every optional model is an asset of a release of this repository with a `scan-models-` tag (`scan/src/models.rs` has the same). */
-    const val URL_PREFIX = "https://github.com/MohamedRef/pdfcraft-android/releases/download/scan-models-"
+    const val URL_PREFIX = "https://github.com/durich/pdfcraft-android/releases/download/scan-models-"
 
     /** The largest optional model accepted, so a wrong size in a build cannot fill the phone. */
     const val MAX_BYTES = 200L * 1024 * 1024
