@@ -140,17 +140,13 @@ private fun OnThisDevice(vm: AppViewModel) {
             }
         }
         val rows = vm.home.localRows().let { if (sort == 1) it.sortedBy { r -> r.name.lowercase() } else it }
-        // what PdfCraft saved itself shows before any folder is added
-        if (!vm.home.hasFileAccess && rows.isEmpty()) {
-            EmptyState(LucideIcons.Smartphone, stringResource(R.string.home_device_files_title), stringResource(R.string.home_device_files_body_long), stringResource(R.string.home_add_folder)) { vm.home.requestFileAccess() }
-            return@Column
-        }
+        // what PdfCraft saved itself shows before any access is given; with none, why to give it (#5)
         if (rows.isEmpty()) {
-            if (vm.home.scanning) EmptyState(LucideIcons.FileText, stringResource(R.string.home_looking_for_pdfs), "")
-            else EmptyState(LucideIcons.FileText, stringResource(R.string.home_no_pdfs_title), stringResource(R.string.home_no_pdfs_body), stringResource(R.string.home_add_folder)) { vm.home.requestFileAccess() }
+            DeviceEmptyState(vm, long = true)
             return@Column
         }
         LazyColumn(Modifier.weight(1f)) {
+            item(key = "all-files-hint") { DeviceAccessHint(vm) }
             val groups = rows.groupBy { it.location }
             for ((folder, list) in groups) {
                 item(key = "h-$folder") {

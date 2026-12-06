@@ -132,6 +132,14 @@
     <string name="home_no_pdfs_title">No PDFs in your folders</string>
     <string name="home_no_pdfs_body">PDFs in the folders you added will appear here.</string>
     <string name="home_add_folder">Add a folder</string>
+    <!-- On device without All files access, and with it (#5) -->
+    <string name="home_all_files_title">Allow access to your files</string>
+    <string name="home_all_files_body">To list every PDF on this device, PdfCraft needs All files access.</string>
+    <string name="home_all_files_allow">Allow in Settings</string>
+    <string name="home_all_files_show_all">Show all PDFs on this device</string>
+    <string name="home_all_files_hint_close">Hide this tip</string>
+    <string name="home_no_device_pdfs_title">No PDFs on this device</string>
+    <string name="home_no_device_pdfs_body">PDFs saved on this device will appear here.</string>
 
     <!-- Home: a file's row, and when it was last opened -->
     <string name="home_just_now">Just now</string>
@@ -516,6 +524,9 @@
     <!-- Viewer: Reading Mode -->
     <string name="viewer_reading_hint">Pinch or double-tap to make the text bigger.</string>
     <string name="viewer_reading_no_text">No text on this page to reflow.</string>
+    <string name="viewer_reading_outline">Outline</string>
+    <string name="viewer_reading_outline_empty">No headings found yet. Keep reading, or open a file with bookmarks.</string>
+    <string name="viewer_reading_toggle">Reading mode</string>
 
     <!-- Read Aloud: the player -->
     <string name="read_aloud_no_voice">Read aloud needs a text-to-speech voice on this device.</string>
@@ -1459,6 +1470,11 @@
     <string name="msg_duplicated">Duplicated as %1$s in Downloads</string>
     <string name="msg_delete_failed">The file couldn\'t be deleted.</string>
     <string name="msg_file_deleted">%1$s deleted</string>
+    <string name="msg_delete_not_allowed">PdfCraft isn\'t allowed to delete this file. Delete it in your file manager.</string>
+    <plurals name="msg_files_deleted">
+        <item quantity="one">%d file deleted</item>
+        <item quantity="other">%d files deleted</item>
+    </plurals>
 
     <!-- ================================================================== -->
     <!-- Files, notifications and errors from the system -->

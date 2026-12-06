@@ -22,6 +22,14 @@ class ThumbnailsTest {
         assertNotEquals(base, Thumbnails.key("/files/a.pdf", 1_000L, 2_000L, 320))
     }
 
+    @Test fun theMediaStoreIsAskedForItsOwnTimeColumnInSeconds() {
+        // asking the media store for a document provider's last_modified fails the whole query,
+        // and On device's files then had no preview (#5)
+        assertEquals("date_modified" to 1000L, Thumbnails.modifiedColumn("media"))
+        assertEquals("last_modified" to 1L, Thumbnails.modifiedColumn("com.android.externalstorage.documents"))
+        assertEquals("last_modified" to 1L, Thumbnails.modifiedColumn(null))
+    }
+
     @Test fun theLimitsMatchTheEngine() {
         // file_thumbnail in apps/pdfcraft-android/src/lib.rs: 512 MiB for files in the app's own
         // store, 100 MiB for anything it has to read in

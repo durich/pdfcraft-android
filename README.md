@@ -190,6 +190,8 @@ Release batches must use `versionName (actual Android versionCode)`, retain the 
 </tr>
 </table>
 
+On device lists every PDF on the phone, newest first, with the folder each one is in (Download, Documents, …), as Adobe Acrobat does. For that PdfCraft asks for Android's All files access, which you turn on in the system settings from On device's Allow in Settings button (or Settings › All files access); the same access also lets PdfCraft save straight into files other apps open for reading only. Without it, On device lists only the files PdfCraft saved itself and the folders you add with Add a folder (Android's folder picker, which can't pick the top of Download or of the storage), and Home search looks in the same list.
+
 Changes are saved back to the file when you leave it or switch apps, and the top bar shows Saved, Unsaved changes (tap to save now) or Kept in PdfCraft when the file can't be written. Save a copy continues in the copy and leaves the original as you opened it.
 
 <br>

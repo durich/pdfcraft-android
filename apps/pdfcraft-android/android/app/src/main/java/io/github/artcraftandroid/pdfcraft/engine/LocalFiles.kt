@@ -19,11 +19,13 @@ import java.security.MessageDigest
 data class LocalPdf(val uri: Uri, val path: String?, val name: String, val folder: String, val size: Long, val modified: Long)
 
 /**
- * The PDFs in the folders the user has chosen for "On this device", and the ones PdfCraft saved
- * itself (copies, scans, combined files in Downloads, which the media store shows an app without
- * any permission), newest first. Folders are picked with the system's folder picker (no access to
- * all files): the app keeps a lasting grant for each one and reads, saves, renames and deletes its
- * files through the document provider.
+ * The PDFs On device lists, newest first (#5). With All files access, as Acrobat does: every PDF
+ * in shared storage, from the media store, opened, renamed and deleted through its media-store
+ * address. Without it: the ones PdfCraft saved itself (copies, scans, combined files in Downloads,
+ * which the media store shows an app without any permission), and the files of the folders the
+ * person added with the system's folder picker (a lasting grant for each one; its files are read,
+ * saved, renamed and deleted through the document provider). Added folders are listed with All
+ * files access too (removable storage, cloud providers), each file once.
  */
 object LocalFiles {
     /** At most this many entries are looked at in all, and folders this deep, so a huge tree can't stall the list. */
@@ -38,9 +40,6 @@ object LocalFiles {
             .filter { it.isReadPermission && it.uri.toString() != backup && runCatching { DocumentsContract.isTreeUri(it.uri) }.getOrDefault(false) }
             .map { it.uri }
     }
-
-    /** Whether any folder has been added. */
-    fun hasAccess(context: Context): Boolean = folders(context).isNotEmpty()
 
     /** Keep [tree] (from the folder picker) for good: with writing when the provider allows it. */
     fun addFolder(context: Context, tree: Uri) {
@@ -64,9 +63,44 @@ object LocalFiles {
         }
     }.getOrNull() ?: tree.lastPathSegment?.substringAfterLast(':')?.ifEmpty { null } ?: context.getString(R.string.files_folder_unnamed)
 
+    /**
+     * Whether On device has anything to list beyond PdfCraft's own files: All files access is
+     * granted (every PDF on the phone, #5), or a folder has been added.
+     */
+    fun hasAccess(context: Context): Boolean = AllFilesAccess.granted() || hasFolders(context)
+
     fun scan(context: Context): List<LocalPdf> {
+        val started = android.os.SystemClock.elapsedRealtime()
+        val granted = AllFilesAccess.granted()
+        val primary = AllFilesAccess.primaryRoot()
+        val trees = folders(context)
+        val media = mediaFiles(context, primary)
+        val picked = folderFiles(context, trees, primary).map { (pdf, path) -> DevicePdfs.Other(pdf, pdf.name, pdf.folder, pdf.size, pdf.modified, path) }
+        // A file in an added folder that the media store lists too is shown once: by its media
+        // address with All files access when it is in the primary storage, where that access lets
+        // PdfCraft rename, delete and save it; else by its folder's address, which the folder's
+        // grant lets PdfCraft change (a memory card, or no All files access).
+        val keepFolders = { o: DevicePdfs.Other<LocalPdf> -> !granted || o.path?.startsWith("$primary/") == false }
+        val collection = MediaStore.Files.getContentUri("external")
+        // with All files access the file itself is known, so its thumbnail is drawn from it
+        val out = DevicePdfs.merge(media.entries, picked, keepFolders) {
+            LocalPdf(ContentUris.withAppendedId(collection, it.id), it.path?.takeIf { granted }, it.name, it.folder, it.size, it.modified)
+        }
+        Diag.event(
+            DiagArea.Home, "device_files",
+            "all_files" to granted, "folders" to trees.size, "media" to media.entries.size, "from_folders" to (out.size - media.entries.size),
+            "count" to out.size, "capped" to media.capped, "ms" to (android.os.SystemClock.elapsedRealtime() - started),
+        )
+        return out
+    }
+
+    /** Whether any folder has been added (On device's own folders, not All files access). */
+    fun hasFolders(context: Context): Boolean = folders(context).isNotEmpty()
+
+    /** The files of the added folders, each with its real path when the provider's address tells it. */
+    private fun folderFiles(context: Context, trees: List<Uri>, primary: String): List<Pair<LocalPdf, String?>> {
         val resolver = context.contentResolver
-        val out = ArrayList<LocalPdf>()
+        val out = ArrayList<Pair<LocalPdf, String?>>()
         val seen = HashSet<String>()
         var looked = 0
         val cols = arrayOf(
@@ -76,7 +110,7 @@ object LocalFiles {
             DocumentsContract.Document.COLUMN_SIZE,
             DocumentsContract.Document.COLUMN_LAST_MODIFIED,
         )
-        for (tree in folders(context)) {
+        for (tree in trees) {
             val rootId = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull() ?: continue
             // breadth first: (folder id, its name, depth)
             val queue = ArrayDeque<Triple<String, String, Int>>()
@@ -96,47 +130,81 @@ object LocalFiles {
                                 if (depth + 1 <= MAX_DEPTH) queue.add(Triple(id, name, depth + 1))
                                 continue
                             }
-                            if (mime != "application/pdf" && !name.endsWith(".pdf", ignoreCase = true)) continue
+                            if (!DevicePdfs.isPdf(name, mime)) continue
                             // a folder added twice (or inside another) lists its files once
                             if (!seen.add(id)) continue
                             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
                             val size = if (c.isNull(3)) 0L else c.getLong(3)
                             val modified = if (c.isNull(4)) 0L else c.getLong(4)
-                            out.add(LocalPdf(uri, null, name, dirName, size, modified))
+                            val path = if (tree.authority == EXTERNAL_STORAGE) AllFilesAccess.volumePath(id, primary) else null
+                            out.add(LocalPdf(uri, null, name, dirName, size, modified) to path)
                         }
                     }
                 }
             }
         }
-        out.addAll(ownFiles(context))
-        out.sortByDescending { it.modified }
         return out
     }
 
-    /** The PDFs this app put in shared storage itself (the media store lists only those to it). */
-    private fun ownFiles(context: Context): List<LocalPdf> {
-        val out = ArrayList<LocalPdf>()
+    /**
+     * The PDFs the media store lists to the app, newest first: with All files access every PDF
+     * in shared storage (#5), without it only those PdfCraft saved itself (copies, scans and
+     * combined files in Downloads). PdfCraft's backup folder, apps' own storage and hidden
+     * folders are left out, and so are unfinished saves (PdfCraft's own included), trashed
+     * files and folders named like a PDF.
+     */
+    private fun mediaFiles(context: Context, primary: String): DevicePdfs.Result {
         val collection = MediaStore.Files.getContentUri("external")
+        @Suppress("DEPRECATION")
         val projection = arrayOf(
             MediaStore.Files.FileColumns._ID,
             MediaStore.Files.FileColumns.DISPLAY_NAME,
+            MediaStore.Files.FileColumns.MIME_TYPE,
             MediaStore.Files.FileColumns.SIZE,
             MediaStore.Files.FileColumns.DATE_MODIFIED,
             MediaStore.Files.FileColumns.RELATIVE_PATH,
+            MediaStore.Files.FileColumns.DATA,
         )
-        val selection = "${MediaStore.Files.FileColumns.MIME_TYPE} = ? OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?"
-        runCatching {
-            context.contentResolver.query(collection, projection, selection, arrayOf("application/pdf", "%.pdf"), null)?.use { c ->
-                while (c.moveToNext()) {
-                    val name = c.getString(1) ?: continue
-                    if (name.startsWith(".")) continue
-                    val folder = c.getString(4)?.trimEnd('/')?.substringAfterLast('/') ?: ""
-                    out.add(LocalPdf(ContentUris.withAppendedId(collection, c.getLong(0)), null, name, folder, c.getLong(2), c.getLong(3) * 1000))
+        val selection = buildString {
+            append("(${MediaStore.Files.FileColumns.MIME_TYPE} = ? OR ${MediaStore.Files.FileColumns.DISPLAY_NAME} LIKE ?)")
+            append(" AND ${MediaStore.MediaColumns.IS_PENDING} = 0")
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) append(" AND ${MediaStore.MediaColumns.IS_TRASHED} = 0")
+        }
+        val order = "${MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
+        return runCatching {
+            context.contentResolver.query(collection, projection, selection, arrayOf("application/pdf", "%.pdf"), order)?.use { c ->
+                val rows = generateSequence { if (c.moveToNext()) c else null }.map {
+                    val mime = it.getString(2)
+                    val data = it.getString(6)
+                    DevicePdfs.MediaRow(
+                        id = it.getLong(0), name = it.getString(1), mime = mime,
+                        size = if (it.isNull(3)) 0L else it.getLong(3), modifiedSeconds = if (it.isNull(4)) 0L else it.getLong(4),
+                        relativePath = it.getString(5), data = data,
+                        // folders have no type; a file always has one (from its name if nothing else),
+                        // so a typeless row is a folder unless it is a file on disk
+                        directory = mime == null && (data == null || !File(data).isFile),
+                    )
                 }
+                DevicePdfs.fromMedia(rows, excludedDirs(context, primary), primary = primary)
+            }
+        }.getOrNull() ?: DevicePdfs.Result(emptyList(), false)
+    }
+
+    /** Folders On device never lists: PdfCraft's backup folder (#145) and its own storage. */
+    private fun excludedDirs(context: Context, primary: String): List<String> = buildList {
+        context.getSharedPreferences("app", Context.MODE_PRIVATE).getString("backupTree", null)?.let(Uri::parse)?.let { tree ->
+            if (tree.authority == EXTERNAL_STORAGE) {
+                runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull()?.let { AllFilesAccess.volumePath(it, primary) }?.let(::add)
             }
         }
-        return out
+        // its own folders in shared storage: Android/data/<app> and Android/media/<app>
+        context.getExternalFilesDir(null)?.parentFile?.path?.let { own ->
+            add(own)
+            add(own.replace("/Android/data/", "/Android/media/"))
+        }
     }
+
+    private const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"
 }
 
 /**
@@ -179,12 +247,7 @@ class Thumbnails(private val context: Context) {
 
     private fun ofContent(uri: Uri, maxSide: Int): Bitmap? {
         val resolver = context.contentResolver
-        val (size, modified) = runCatching {
-            resolver.query(uri, arrayOf(OpenableColumns.SIZE, DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { c ->
-                if (!c.moveToFirst()) null
-                else (if (c.isNull(0)) 0L else c.getLong(0)) to (if (c.columnCount > 1 && !c.isNull(1)) c.getLong(1) else 0L)
-            }
-        }.getOrNull() ?: return null
+        val (size, modified) = stamp(uri) ?: return null
         // a provider's regular file is drawn in place, at any size the viewer opens (#453)
         if (size in 1..MAX_LOCAL) {
             lentThumbnail(uri, maxSide, modified, size)?.let { return it.getOrNull() }
@@ -203,6 +266,19 @@ class Thumbnails(private val context: Context) {
             }
         }
     }
+
+    /**
+     * [uri]'s size and last change (ms), as its provider keeps them: the media store has its own
+     * column for the time (seconds), and asking it for a document provider's column fails the
+     * whole query (#5). Null when the document can't be asked.
+     */
+    private fun stamp(uri: Uri): Pair<Long, Long>? = runCatching {
+        val (column, scale) = modifiedColumn(uri.authority)
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE, column), null, null, null)?.use { c ->
+            if (!c.moveToFirst()) null
+            else (if (c.isNull(0)) 0L else c.getLong(0)) to (if (c.columnCount > 1 && !c.isNull(1)) c.getLong(1) * scale else 0L)
+        }
+    }.getOrNull()
 
     /**
      * [uri]'s thumbnail drawn from its provider's descriptor (#453), or null when the provider
@@ -246,6 +322,11 @@ class Thumbnails(private val context: Context) {
         const val MAX_COPY = 100L * 1024 * 1024
         /** The engine's input limit; the engine itself keeps 100 MiB for files it must copy. */
         const val MAX_LOCAL = 512L * 1024 * 1024
+
+        /** The column with a document's last change, and what makes it milliseconds, by provider. */
+        fun modifiedColumn(authority: String?): Pair<String, Long> =
+            if (authority == MediaStore.AUTHORITY) MediaStore.MediaColumns.DATE_MODIFIED to 1000L
+            else DocumentsContract.Document.COLUMN_LAST_MODIFIED to 1L
 
         /**
          * The cache key of a preview: it changes when the file changes (modified time or size) or

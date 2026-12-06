@@ -235,6 +235,7 @@ class SettingsController internal constructor(private val vm: AppViewModel) {
         // leaving Reading Mode: a canvas laid out already followed the page read; else it shows it on layout
         if (readingMode && doc.viewer.viewW > 0f) vm.pendingPage = null
         readingMode = false
+        doc.controller.readingOutline = false
         io.github.artcraftandroid.pdfcraft.engine.Diag.event(io.github.artcraftandroid.pdfcraft.engine.DiagArea.Viewer, "page_mode", "doc" to doc.diagNumber, "from" to doc.viewer.mode, "to" to mode, "page" to doc.viewer.currentPage + 1)
         doc.viewer.switchMode(mode)
         appPrefs.edit().putString("pageMode", when (mode) {
@@ -309,7 +310,15 @@ class SettingsController internal constructor(private val vm: AppViewModel) {
     fun openReadingMode(doc: OpenDocument) {
         if (doc.info.preparing) { vm.tell(text(R.string.document_preparing)); return }
         if (doc.controller.tool != ViewerTool.None) vm.leaveTool(doc)
+        doc.controller.readingOutline = false
         readingMode = true
+    }
+
+    /** The top bar's water drop: into Reading Mode, or back to the pages in the view they were in. */
+    fun toggleReadingMode(doc: OpenDocument) {
+        doc.controller.readingOutline = false
+        io.github.artcraftandroid.pdfcraft.engine.Diag.event(io.github.artcraftandroid.pdfcraft.engine.DiagArea.Viewer, "reading_mode_toggle", "doc" to doc.diagNumber, "on" to !readingMode)
+        if (readingMode) setPageMode(doc, doc.viewer.mode) else openReadingMode(doc)
     }
 
     /** A tool tried in Reading Mode, for the dialog that says it needs another view. */

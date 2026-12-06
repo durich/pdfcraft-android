@@ -133,6 +133,9 @@ fun ViewerTopBar(
     showShare: Boolean = true,
     /** Whether the last Undo or Redo is done, so a held button may repeat (#931). */
     undoReady: () -> Boolean = { true },
+    /** Reading Mode's water drop, in and out of it; null leaves the button out. */
+    onReadingMode: (() -> Unit)? = null,
+    readingOn: Boolean = false,
 ) {
     val c = pdfColors
     Row(
@@ -186,6 +189,9 @@ fun ViewerTopBar(
         // Contents is for reading: with a tool active the bar holds Undo and Redo instead
         if (onContents != null && !toolActive) {
             BarIcon(LucideIcons.List, stringResource(R.string.sheet_bookmarks_contents), onContents, modifier = Modifier.testTag(TOP_BAR_CONTENTS_TAG), selected = contentsOpen)
+        }
+        if (onReadingMode != null && !toolActive) {
+            BarIcon(LucideIcons.Droplet, stringResource(R.string.viewer_reading_toggle), onReadingMode, selected = readingOn)
         }
         if (onSearch != null) BarIcon(LucideIcons.Search, stringResource(R.string.viewer_find_in_document), onSearch)
         if (onShare != null && (showShare || onContents == null)) BarIcon(LucideIcons.Share2, stringResource(R.string.common_share), onShare)
@@ -970,6 +976,16 @@ private fun SaveStateLabel(state: SaveState, onClick: () -> Unit, compact: Boole
     ) {
         Icon(icon, null, tint = look.icon, modifier = Modifier.size(if (compact) 12.dp else 14.dp))
         Spacer(Modifier.width(4.dp))
-        Text(stringResource(label), color = look.text, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        // a step smaller where the bar is tight (the Reading mode drop beside it on a 404 dp phone), as the name does
+        androidx.compose.foundation.layout.BoxWithConstraints {
+            val text = stringResource(label)
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val fitted = remember(text, constraints.maxWidth) {
+                listOf(12f, 11f, 10.5f).firstOrNull { sp ->
+                    measurer.measure(text, TextStyle(fontSize = sp.sp), maxLines = 1, softWrap = false).size.width <= constraints.maxWidth
+                } ?: 10.5f
+            }
+            Text(text, color = look.text, fontSize = fitted.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
     }
 }
