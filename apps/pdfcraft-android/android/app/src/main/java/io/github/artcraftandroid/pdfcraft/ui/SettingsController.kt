@@ -312,6 +312,13 @@ class SettingsController internal constructor(private val vm: AppViewModel) {
         readingMode = true
     }
 
+    /** The top bar's water drop: into Reading Mode, or back to the pages in the view they were in. */
+    fun toggleReadingMode(doc: OpenDocument) {
+        doc.controller.readingOutline = false
+        io.github.artcraftandroid.pdfcraft.engine.Diag.event(io.github.artcraftandroid.pdfcraft.engine.DiagArea.Viewer, "reading_mode_toggle", "doc" to doc.diagNumber, "on" to !readingMode)
+        if (readingMode) setPageMode(doc, doc.viewer.mode) else openReadingMode(doc)
+    }
+
     /** A tool tried in Reading Mode, for the dialog that says it needs another view. */
     var readingModeBlocked by mutableStateOf<ViewerTool?>(null)
 

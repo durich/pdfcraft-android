@@ -37,14 +37,15 @@ class ViewerTopBarNameTest {
     private val sample = "PdfCraft sample"
     private val buttons = listOf("Back", "Undo", "Bookmarks & contents", "Find in document", "More options")
 
-    private fun show(name: String, widthDp: Int, state: SaveState? = null) {
+    private fun show(name: String, widthDp: Int, state: SaveState? = null, drop: Boolean = false) {
         rule.setContent {
             PdfcraftTheme(ThemeChoice.Light) {
                 ViewerTopBar(
                     toolActive = false, canUndo = true, canRedo = false,
                     onBack = {}, onUndo = {}, onRedo = {}, readingAloud = false, onReadAloud = {},
                     onSearch = {}, onShare = {}, onMore = {}, moreOpen = false, docName = name, saveState = state,
-                    onContents = {}, showShare = topBarHoldsShare(widthDp),
+                    onContents = {}, showShare = topBarHoldsShare(widthDp) && (!drop || topBarHoldsShareBesideReading(widthDp)),
+                    onReadingMode = if (drop) ({}) else null,
                 )
             }
         }
@@ -114,6 +115,17 @@ class ViewerTopBarNameTest {
         val size = layout(sample).layoutInput.style.fontSize.value
         assertTrue("the name is $size sp", size >= 14f)
         assertButtonsKeepTheirSize(sample, 360)
+    }
+
+    @Test @Config(qualifiers = "en-w404dp-h860dp-xhdpi")
+    fun theReadingModeDropFitsAt404DpWithTheNameInFull() {
+        assertTrue(topBarHoldsReading(404))
+        assertFalse(topBarHoldsReading(403))
+        show(sample, 404, drop = true)
+        assertWhole(sample, "404 dp with the drop")
+        assertButtonsKeepTheirSize(sample, 404)
+        val drop = bounds("Reading mode")
+        assertTrue("the drop is ${drop.width} dp wide", drop.width >= 46f - 0.01f && drop.right <= 404.01f)
     }
 
     @Test @Config(qualifiers = "en-w384dp-h832dp-xhdpi")

@@ -516,6 +516,9 @@
     <!-- Viewer: Reading Mode -->
     <string name="viewer_reading_hint">Pinch or double-tap to make the text bigger.</string>
     <string name="viewer_reading_no_text">No text on this page to reflow.</string>
+    <string name="viewer_reading_outline">Outline</string>
+    <string name="viewer_reading_outline_empty">No headings found yet. Keep reading, or open a file with bookmarks.</string>
+    <string name="viewer_reading_toggle">Reading mode</string>
 
     <!-- Read Aloud: the player -->
     <string name="read_aloud_no_voice">Read aloud needs a text-to-speech voice on this device.</string>

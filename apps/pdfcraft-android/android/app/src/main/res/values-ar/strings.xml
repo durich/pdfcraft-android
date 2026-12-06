@@ -365,6 +365,9 @@
     <string name="viewer_add_text">إضافة نص</string>
     <string name="viewer_reading_hint">باعد بين إصبعين أو اضغط مرتين لتكبير النص.</string>
     <string name="viewer_reading_no_text">لا يوجد نص في هذه الصفحة لإعادة تنسيقه.</string>
+    <string name="viewer_reading_outline">المخطط</string>
+    <string name="viewer_reading_outline_empty">لم يتم العثور على عناوين بعد. تابع القراءة، أو افتح ملفًا يحتوي على إشارات مرجعية.</string>
+    <string name="viewer_reading_toggle">وضع القراءة</string>
     <string name="read_aloud_no_voice">تتطلب القراءة بصوت عالٍ تثبيت صوت لتحويل النص إلى كلام على هذا الجهاز.</string>
     <string name="read_aloud_open_player">فتح المشغّل</string>
     <string name="read_aloud_close_player">إغلاق المشغّل</string>

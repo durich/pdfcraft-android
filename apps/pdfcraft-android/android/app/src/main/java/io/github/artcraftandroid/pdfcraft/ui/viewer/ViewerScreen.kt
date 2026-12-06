@@ -340,6 +340,8 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
             top = with(density) { (statusPx + topPx).toDp() },
             bottom = with(density) { doc.viewer.padBottom.toDp() },
             onTap = { ctl.toggleBars() },
+            outlineOpen = ctl.readingOutline,
+            onOutlineClose = { ctl.readingOutline = false },
         ) else PageCanvas(
             state = doc.viewer,
             images = doc.images,
@@ -620,6 +622,11 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                         }
                     } else {
                         val fa = vm.editor.fieldActions
+                        // the water drop: always in Reading Mode (it has no Search), else where the bar has room
+                        val readingDrop: (() -> Unit)? = if (!dockMode && (vm.settings.readingMode || topBarHoldsReading(config.screenWidthDp))) ({
+                            selection.clear()
+                            vm.settings.toggleReadingMode(doc)
+                        }) else null
                         if (fa != null) FieldTopBar(fa) else ViewerTopBar(
                             toolActive = ctl.tool != ViewerTool.None,
                             // while drawing, the strokes not yet added have their own undo and redo
@@ -650,13 +657,15 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                             docName = doc.title,
                             onDocName = { selection.clear(); ctl.fileDetailsBack = ViewerSheet.None; ctl.sheet = ViewerSheet.FileDetails },
                             onDocRename = { selection.clear(); ctl.sheet = ViewerSheet.None; ctl.renaming = true },
-                            // Reading Mode keeps its bare bar, as it has no search
-                            onContents = if (vm.settings.readingMode || dockMode) null else ({
+                            // Reading Mode's Contents is its own outline, which goes to a page in the reflowed text
+                            onContents = if (dockMode) null else if (vm.settings.readingMode) ({ ctl.readingOutline = !ctl.readingOutline }) else ({
                                 selection.clear()
                                 toggleContentsFromButton(doc)
                             }),
-                            contentsOpen = ctl.sheet == ViewerSheet.Bookmarks,
-                            showShare = topBarHoldsShare(config.screenWidthDp),
+                            contentsOpen = if (vm.settings.readingMode) ctl.readingOutline else ctl.sheet == ViewerSheet.Bookmarks,
+                            showShare = topBarHoldsShare(config.screenWidthDp) && (readingDrop == null || topBarHoldsShareBesideReading(config.screenWidthDp)),
+                            onReadingMode = readingDrop,
+                            readingOn = vm.settings.readingMode,
                         )
                 }
                 }

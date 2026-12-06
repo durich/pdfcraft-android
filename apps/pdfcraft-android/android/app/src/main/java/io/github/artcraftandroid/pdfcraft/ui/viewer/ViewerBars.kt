@@ -133,6 +133,9 @@ fun ViewerTopBar(
     showShare: Boolean = true,
     /** Whether the last Undo or Redo is done, so a held button may repeat (#931). */
     undoReady: () -> Boolean = { true },
+    /** Reading Mode's water drop, in and out of it; null leaves the button out. */
+    onReadingMode: (() -> Unit)? = null,
+    readingOn: Boolean = false,
 ) {
     val c = pdfColors
     Row(
@@ -186,6 +189,9 @@ fun ViewerTopBar(
         // Contents is for reading: with a tool active the bar holds Undo and Redo instead
         if (onContents != null && !toolActive) {
             BarIcon(LucideIcons.List, stringResource(R.string.sheet_bookmarks_contents), onContents, modifier = Modifier.testTag(TOP_BAR_CONTENTS_TAG), selected = contentsOpen)
+        }
+        if (onReadingMode != null && !toolActive) {
+            BarIcon(LucideIcons.Droplet, stringResource(R.string.viewer_reading_toggle), onReadingMode, selected = readingOn)
         }
         if (onSearch != null) BarIcon(LucideIcons.Search, stringResource(R.string.viewer_find_in_document), onSearch)
         if (onShare != null && (showShare || onContents == null)) BarIcon(LucideIcons.Share2, stringResource(R.string.common_share), onShare)
