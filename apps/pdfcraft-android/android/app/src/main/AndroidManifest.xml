@@ -40,8 +40,10 @@
 
     <!-- Focus timer: its countdown notification (asked for when the timer is first started) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Optional, off until the person grants it in system settings (#491): saves go straight
-         into a file another app lent for reading only, as other PDF readers do. -->
+    <!-- Optional, off until the person grants it in system settings: On device then lists every
+         PDF in shared storage, as Acrobat does (#5), and saves go straight into a file another
+         app lent for reading only, as other PDF readers do (#491). Without it, On device lists
+         PdfCraft's own files and the folders the person adds with the system's folder picker. -->
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />

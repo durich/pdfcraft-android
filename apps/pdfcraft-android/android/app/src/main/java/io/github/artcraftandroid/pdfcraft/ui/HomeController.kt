@@ -115,22 +115,58 @@ class HomeController internal constructor(private val vm: AppViewModel) {
         internal set
     var hasFileAccess by mutableStateOf(io.github.artcraftandroid.pdfcraft.engine.LocalFiles.hasAccess(app))
         internal set
+    /** Whether All files access is granted, so On device lists every PDF on the phone (#5). */
+    var allFilesAccess by mutableStateOf(io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.granted())
+        internal set
     private var lastScan = 0L
+    /** The scan whose list On device shows when it ends: the latest one (#5). */
+    private var scanJob: kotlinx.coroutines.Job? = null
 
     /** The app's version, as the About page shows it. */
     val appVersion: String = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "?"
 
-    /** Look for the PDFs on the phone (at most every half minute unless [force]d). */
+    /**
+     * Look for the PDFs on the phone: at most every half minute, and not while a scan runs, unless
+     * [force]d ([scanDue]). A forced scan replaces the one running, so only the latest one's list
+     * is shown, and the list is "looking" until that one ends (#5).
+     */
     fun scanLocal(force: Boolean = false) {
+        allFilesAccess = io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.granted()
         hasFileAccess = io.github.artcraftandroid.pdfcraft.engine.LocalFiles.hasAccess(app)
         val now = System.currentTimeMillis()
-        if (!force && now - lastScan < 30_000 && localFiles.isNotEmpty()) return
+        if (!scanDue(force, scanning, now, lastScan)) return
         lastScan = now
-        vm.viewModelScope.launch {
-            scanning = true
-            localFiles = withContext(Dispatchers.IO) { io.github.artcraftandroid.pdfcraft.engine.LocalFiles.scan(app) }
-            scanning = false
+        scanJob?.cancel()
+        scanning = true
+        // started once known as the latest, so its end can tell whether it still is
+        val job = vm.viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            val me = coroutineContext[kotlinx.coroutines.Job]
+            try {
+                val found = withContext(Dispatchers.IO) { io.github.artcraftandroid.pdfcraft.engine.LocalFiles.scan(app) }
+                // a scan replaced meanwhile is cancelled when it comes back here: its list is dropped
+                if (scanJob === me) localFiles = found
+            } finally {
+                if (scanJob === me) scanning = false
+            }
         }
+        scanJob = job
+        job.start()
+    }
+
+    /** Whether the person closed On device's line about All files access above a list (#5). */
+    private var allFilesHintClosedState by mutableStateOf(vm.settings.appPrefs.getBoolean("home.allFilesHintClosed", false))
+    val allFilesHintClosed: Boolean get() = allFilesHintClosedState
+
+    fun closeAllFilesHint() {
+        allFilesHintClosedState = true
+        vm.settings.appPrefs.edit().putBoolean("home.allFilesHintClosed", true).apply()
+        Diag.event(DiagArea.Home, "device_access_hint_closed")
+    }
+
+    /** On device's empty state: the system page where All files access is granted (#5). */
+    fun requestAllFilesAccess(context: android.content.Context) {
+        Diag.event(DiagArea.Home, "device_access_asked", "all_files" to allFilesAccess)
+        io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.openSettings(context)
     }
 
     /** Adding a folder to On this device: the activity opens the system's folder picker. */
@@ -160,11 +196,19 @@ class HomeController internal constructor(private val vm: AppViewModel) {
         scanLocal(force = true)
     }
 
-    /** Back from the access page (or the app resumed): look again. */
+    /**
+     * Back from the access page (or the app resumed): look again, at once when All files access
+     * or an added folder changed meanwhile, else unless the list is fresh (#5).
+     */
     fun onResumed() {
         val had = hasFileAccess
+        val hadAll = allFilesAccess
+        allFilesAccess = io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.granted()
         hasFileAccess = io.github.artcraftandroid.pdfcraft.engine.LocalFiles.hasAccess(app)
-        if (hasFileAccess && !had) scanLocal(force = true)
+        if (hasFileAccess != had || allFilesAccess != hadAll) {
+            Diag.event(DiagArea.Home, "device_access", "all_files" to allFilesAccess, "folders" to io.github.artcraftandroid.pdfcraft.engine.LocalFiles.hasFolders(app))
+            scanLocal(force = true)
+        } else if (lastScan != 0L) scanLocal()
         vm.refreshRecents()
         vm.study.refreshStudy()
         vm.study.refreshLibrary()
@@ -338,7 +382,11 @@ class HomeController internal constructor(private val vm: AppViewModel) {
         if (name == oldName) return uri
         val key = uri.toString()
         val moved = withContext(Dispatchers.IO) {
+            // with All files access, a media-store entry's own file (#5): the media store refuses to
+            // rename entries outside its Downloads, Documents and media folders
+            val real = if (uri.authority == android.provider.MediaStore.AUTHORITY) vm.files.directFile(uri) else null
             val target: Uri = when {
+                real != null -> renameRealFile(uri, real, name)
                 uri.scheme == "file" -> {
                     val f = File(requireNotNull(uri.path))
                     val target = File(f.parentFile, name)
@@ -358,6 +406,9 @@ class HomeController internal constructor(private val vm: AppViewModel) {
                     } catch (e: IllegalStateException) {
                         // MediaProvider refuses a name another file in that folder has
                         throw IllegalStateException(text(R.string.msg_rename_exists, name), e)
+                    } catch (e: IllegalArgumentException) {
+                        // and renaming an entry outside the folders its type belongs in (#5)
+                        throw IllegalStateException(text(R.string.msg_rename_not_here), e)
                     }
                     require(changed > 0) { text(R.string.msg_rename_not_here) }
                     uri
@@ -392,6 +443,46 @@ class HomeController internal constructor(private val vm: AppViewModel) {
         return moved
     }
 
+    /**
+     * Rename [file], the real file of the media-store entry [uri], to [name] in its folder, and
+     * tell the media store (#5). The entry usually keeps its address (Android moves it with the
+     * file); else the address the media store gives the renamed file, else the file itself.
+     */
+    private suspend fun renameRealFile(uri: Uri, file: File, name: String): Uri {
+        val target = File(file.parentFile, name)
+        require(canRenameOnto(file, target)) { text(R.string.msg_rename_exists, name) }
+        require(file.renameTo(target)) { text(R.string.msg_rename_failed) }
+        val scanned = scanPaths(listOf(file.path, target.path))[target.path]
+        val path = runCatching {
+            @Suppress("DEPRECATION")
+            app.contentResolver.query(uri, arrayOf(android.provider.MediaStore.MediaColumns.DATA), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+        return when {
+            path == target.path -> uri
+            scanned != null -> runCatching {
+                android.content.ContentUris.withAppendedId(android.provider.MediaStore.Files.getContentUri("external"), android.content.ContentUris.parseId(scanned))
+            }.getOrDefault(scanned)
+            else -> Uri.fromFile(target)
+        }
+    }
+
+    /** Have the media store look at [paths] again; what it now calls each one (a few seconds at most). */
+    private suspend fun scanPaths(paths: List<String>): Map<String, Uri?> {
+        val found = java.util.concurrent.ConcurrentHashMap<String, Uri>()
+        kotlinx.coroutines.withTimeoutOrNull(5_000) {
+            kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+                val left = java.util.concurrent.atomic.AtomicInteger(paths.size)
+                android.media.MediaScannerConnection.scanFile(app, paths.toTypedArray(), null) { path, scanned ->
+                    if (scanned != null) found[path] = scanned
+                    if (left.decrementAndGet() == 0 && cont.isActive) cont.resumeWith(Result.success(Unit))
+                }
+            }
+        }
+        return found
+    }
+
     fun duplicateFile(row: io.github.artcraftandroid.pdfcraft.ui.home.FileRow) {
         vm.viewModelScope.launch {
             val f = localFileOf(row) ?: return@launch vm.fail(text(R.string.common_file_unreadable))
@@ -416,23 +507,42 @@ class HomeController internal constructor(private val vm: AppViewModel) {
         }
     }
 
-    fun deleteFile(row: io.github.artcraftandroid.pdfcraft.ui.home.FileRow) {
+    fun deleteFile(row: io.github.artcraftandroid.pdfcraft.ui.home.FileRow) = deleteFiles(listOf(row))
+
+    /** Delete [rows], then look at the phone's files again once (#5). */
+    fun deleteFiles(rows: List<io.github.artcraftandroid.pdfcraft.ui.home.FileRow>) {
+        if (rows.isEmpty()) return
         vm.viewModelScope.launch {
-            val u = Uri.parse(row.key)
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    when {
-                        u.scheme == "file" -> require(File(requireNotNull(u.path)).delete()) { text(R.string.msg_delete_failed) }
-                        u.authority == android.provider.MediaStore.AUTHORITY ->
-                            require(app.contentResolver.delete(u, null, null) > 0) { text(R.string.msg_delete_failed) }
-                        else -> require(android.provider.DocumentsContract.deleteDocument(app.contentResolver, u)) { text(R.string.msg_delete_failed) }
-                    }
-                    vm.recents.remove(setOf(row.key))
-                }
+            val results = withContext(Dispatchers.IO) { rows.map { r -> runCatching { deleteSource(Uri.parse(r.key)); vm.recents.remove(setOf(r.key)) } } }
+            val failed = results.firstNotNullOfOrNull { it.exceptionOrNull() }
+            when {
+                failed != null -> vm.fail(failed.userMessage)
+                rows.size == 1 -> vm.tell(text(R.string.msg_file_deleted, rows[0].name))
+                else -> vm.tell(io.github.artcraftandroid.pdfcraft.plural(R.plurals.msg_files_deleted, rows.size, rows.size))
             }
-            ok.onFailure { vm.fail(it.userMessage) }.onSuccess { vm.tell(text(R.string.msg_file_deleted, row.name)) }
             vm.refreshRecents()
             scanLocal(force = true)
+        }
+    }
+
+    /** Delete the file at [u]. Throws with the person's words when it can't be. */
+    private fun deleteSource(u: Uri) {
+        when {
+            u.scheme == "file" -> require(File(requireNotNull(u.path)).delete()) { text(R.string.msg_delete_failed) }
+            u.authority == android.provider.MediaStore.AUTHORITY -> {
+                val deleted = try {
+                    app.contentResolver.delete(u, null, null)
+                } catch (e: SecurityException) {
+                    // another app's file, without All files access (#5)
+                    throw IllegalStateException(text(R.string.msg_delete_not_allowed), e)
+                }
+                require(deleted > 0) { text(R.string.msg_delete_failed) }
+            }
+            else -> try {
+                require(android.provider.DocumentsContract.deleteDocument(app.contentResolver, u)) { text(R.string.msg_delete_failed) }
+            } catch (e: SecurityException) {
+                throw IllegalStateException(text(R.string.msg_delete_not_allowed), e)
+            }
         }
     }
 
@@ -447,6 +557,17 @@ class HomeController internal constructor(private val vm: AppViewModel) {
         if (uris.isNotEmpty()) vm.onFilesPicked(FilePickKind.Create, uris)
     }
 }
+
+/** How often On device looks at the phone's files again by itself. */
+internal const val SCAN_EVERY_MS = 30_000L
+
+/**
+ * Whether On device should look at the phone's files now: when [force]d, else when no scan is
+ * running and the last one began at least [SCAN_EVERY_MS] ago, whether or not it found anything
+ * (an empty list isn't looked for again on every resume and tab switch, #5).
+ */
+internal fun scanDue(force: Boolean, scanning: Boolean, now: Long, lastScan: Long): Boolean =
+    force || !scanning && now - lastScan >= SCAN_EVERY_MS
 
 /** A file as Search and stars match it across addresses: its name and size. */
 private fun sameFile(name: String, size: Long) = "$name|$size"

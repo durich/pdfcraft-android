@@ -105,6 +105,14 @@
     <string name="home_no_pdfs_title">لا توجد ملفات PDF في مجلداتك</string>
     <string name="home_no_pdfs_body">ستظهر هنا ملفات PDF الموجودة في المجلدات التي أضفتها.</string>
     <string name="home_add_folder">إضافة مجلد</string>
+    <!-- On device without All files access, and with it (#5) -->
+    <string name="home_all_files_title">اسمح بالوصول إلى ملفاتك</string>
+    <string name="home_all_files_body">ليعرض PdfCraft كل ملفات PDF على هذا الجهاز، يحتاج إلى إذن الوصول إلى كل الملفات.</string>
+    <string name="home_all_files_allow">السماح من الإعدادات</string>
+    <string name="home_all_files_show_all">عرض كل ملفات PDF على هذا الجهاز</string>
+    <string name="home_all_files_hint_close">إخفاء هذه النصيحة</string>
+    <string name="home_no_device_pdfs_title">لا توجد ملفات PDF على هذا الجهاز</string>
+    <string name="home_no_device_pdfs_body">ستظهر هنا ملفات PDF المحفوظة على هذا الجهاز.</string>
     <string name="home_just_now">الآن</string>
     <string name="home_starred_description">المميزة</string>
     <string name="home_stored_on">محفوظ في %1$s</string>
@@ -927,6 +935,15 @@
     <string name="msg_duplicated">أُنشئت نسخة باسم %1$s في التنزيلات</string>
     <string name="msg_delete_failed">تعذّر حذف الملف.</string>
     <string name="msg_file_deleted">تم حذف %1$s</string>
+    <string name="msg_delete_not_allowed">لا يُسمح لـ PdfCraft بحذف هذا الملف. احذفه من مدير الملفات.</string>
+    <plurals name="msg_files_deleted">
+        <item quantity="zero">لم يُحذف أي ملف</item>
+        <item quantity="one">تم حذف ملف واحد</item>
+        <item quantity="two">تم حذف ملفين</item>
+        <item quantity="few">تم حذف %1$d ملفات</item>
+        <item quantity="many">تم حذف %1$d ملفًا</item>
+        <item quantity="other">تم حذف %1$d ملف</item>
+    </plurals>
     <string name="files_error_needs_password">هذا المستند محمي بكلمة مرور.</string>
     <string name="files_error_generic">حدث خطأ ما.</string>
     <string name="files_error_no_path">لا يوجد مسار للملف.</string>
