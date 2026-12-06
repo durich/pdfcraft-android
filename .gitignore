@@ -7,3 +7,5 @@
 # the phone parity tracker stays on this computer, out of the repo
 /docs/parity-mobile.md
 __pycache__/
+# sample documents are downloaded, never committed (docs/samples/README.md)
+docs/samples/*.pdf
