@@ -1,7 +1,7 @@
 {
   "source_repository": "https://github.com/storytold/pdfcraft",
-  "source_commit": "1a9af03b0756077909455741bfb8534655007cce",
-  "source_tag": "v0.23.0",
+  "source_commit": "1955e5635f37405e001a086eb00f06762d3296a7",
+  "source_tag": "v0.23.2",
   "crates": [
     "a11y",
     "annot",
@@ -68,7 +68,7 @@
   "component_sources": {
     "shared_pdf_and_hayro": {
       "repository": "https://github.com/storytold/craft-libs",
-      "commit": "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844",
+      "commit": "9888a585552d872ec94734daf064f96a0a25c41e",
       "paths": [
         "vendor/craft-pdf",
         "vendor/hayro",
@@ -80,7 +80,7 @@
     },
     "hayro_postscript": {
       "repository": "https://github.com/storytold/craft-libs",
-      "commit": "0a6e42b80bfd586aee6ee1144aa98cf1ea37a844",
+      "commit": "9888a585552d872ec94734daf064f96a0a25c41e",
       "paths": [
         "vendor/hayro-postscript"
       ]

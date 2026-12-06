@@ -61,6 +61,9 @@ def main() -> int:
         errors.append("allowed adaptation not declared in the upstream baseline")
     if set(allowed) & set(omitted):
         errors.append("adaptation may not also be an omission")
+    for name, reason in {**allowed, **additions, **omitted}.items():
+        if not reason.strip() or reason.startswith("TODO(sync)"):
+            errors.append(f"provenance entry without a reviewed reason: {name}")
     ws = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     members = set(ws["workspace"]["members"])
     if {"apps/pdfcraft-android", "apps/pdfcraft-android/bindgen"} - members:
