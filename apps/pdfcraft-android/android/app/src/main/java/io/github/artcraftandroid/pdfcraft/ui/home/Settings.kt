@@ -307,7 +307,7 @@ private fun RootPage(vm: AppViewModel, open: (SettingsPage) -> Unit) {
         stringResource(if (vm.settings.keyboardShortcuts) R.string.settings_on else R.string.settings_off), LucideIcons.SquareTerminal, chevron = true,
     )
 
-    // save to originals other apps lend read-only, with Android's All files access (#491)
+    // Android's All files access: On device lists every PDF (#5), and originals other apps lend read-only are saved to (#491)
     if (io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.offered) {
         SettingsRow(
             stringResource(R.string.all_files_setting), { io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.openSettings(context) },

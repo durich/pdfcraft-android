@@ -115,6 +115,9 @@ class HomeController internal constructor(private val vm: AppViewModel) {
         internal set
     var hasFileAccess by mutableStateOf(io.github.artcraftandroid.pdfcraft.engine.LocalFiles.hasAccess(app))
         internal set
+    /** Whether All files access is granted, so On device lists every PDF on the phone (#5). */
+    var allFilesAccess by mutableStateOf(io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.granted())
+        internal set
     private var lastScan = 0L
 
     /** The app's version, as the About page shows it. */
@@ -122,6 +125,7 @@ class HomeController internal constructor(private val vm: AppViewModel) {
 
     /** Look for the PDFs on the phone (at most every half minute unless [force]d). */
     fun scanLocal(force: Boolean = false) {
+        allFilesAccess = io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.granted()
         hasFileAccess = io.github.artcraftandroid.pdfcraft.engine.LocalFiles.hasAccess(app)
         val now = System.currentTimeMillis()
         if (!force && now - lastScan < 30_000 && localFiles.isNotEmpty()) return
@@ -131,6 +135,22 @@ class HomeController internal constructor(private val vm: AppViewModel) {
             localFiles = withContext(Dispatchers.IO) { io.github.artcraftandroid.pdfcraft.engine.LocalFiles.scan(app) }
             scanning = false
         }
+    }
+
+    /** Whether the person closed On device's line about All files access above a list (#5). */
+    private var allFilesHintClosedState by mutableStateOf(vm.settings.appPrefs.getBoolean("home.allFilesHintClosed", false))
+    val allFilesHintClosed: Boolean get() = allFilesHintClosedState
+
+    fun closeAllFilesHint() {
+        allFilesHintClosedState = true
+        vm.settings.appPrefs.edit().putBoolean("home.allFilesHintClosed", true).apply()
+        Diag.event(DiagArea.Home, "device_access_hint_closed")
+    }
+
+    /** On device's empty state: the system page where All files access is granted (#5). */
+    fun requestAllFilesAccess(context: android.content.Context) {
+        Diag.event(DiagArea.Home, "device_access_asked", "all_files" to allFilesAccess)
+        io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.openSettings(context)
     }
 
     /** Adding a folder to On this device: the activity opens the system's folder picker. */
@@ -160,11 +180,19 @@ class HomeController internal constructor(private val vm: AppViewModel) {
         scanLocal(force = true)
     }
 
-    /** Back from the access page (or the app resumed): look again. */
+    /**
+     * Back from the access page (or the app resumed): look again, at once when All files access
+     * or an added folder changed meanwhile, else unless the list is fresh (#5).
+     */
     fun onResumed() {
         val had = hasFileAccess
+        val hadAll = allFilesAccess
+        allFilesAccess = io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.granted()
         hasFileAccess = io.github.artcraftandroid.pdfcraft.engine.LocalFiles.hasAccess(app)
-        if (hasFileAccess && !had) scanLocal(force = true)
+        if (hasFileAccess != had || allFilesAccess != hadAll) {
+            Diag.event(DiagArea.Home, "device_access", "all_files" to allFilesAccess, "folders" to io.github.artcraftandroid.pdfcraft.engine.LocalFiles.hasFolders(app))
+            scanLocal(force = true)
+        } else if (lastScan != 0L) scanLocal()
         vm.refreshRecents()
         vm.study.refreshStudy()
         vm.study.refreshLibrary()

@@ -132,6 +132,14 @@
     <string name="home_no_pdfs_title">No PDFs in your folders</string>
     <string name="home_no_pdfs_body">PDFs in the folders you added will appear here.</string>
     <string name="home_add_folder">Add a folder</string>
+    <!-- On device without All files access, and with it (#5) -->
+    <string name="home_all_files_title">Allow access to your files</string>
+    <string name="home_all_files_body">To list every PDF on this device, PdfCraft needs All files access.</string>
+    <string name="home_all_files_allow">Allow in Settings</string>
+    <string name="home_all_files_show_all">Show all PDFs on this device</string>
+    <string name="home_all_files_hint_close">Hide this tip</string>
+    <string name="home_no_device_pdfs_title">No PDFs on this device</string>
+    <string name="home_no_device_pdfs_body">PDFs saved on this device will appear here.</string>
 
     <!-- Home: a file's row, and when it was last opened -->
     <string name="home_just_now">Just now</string>

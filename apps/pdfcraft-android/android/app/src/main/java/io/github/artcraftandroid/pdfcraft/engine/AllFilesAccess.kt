@@ -12,10 +12,11 @@ import android.provider.Settings
 import java.io.File
 
 /**
- * Saving into the original file when another app lent it for reading only (#491): with Android's
- * "All files access", which the person turns on in system settings, a document's real file in
- * shared storage is written directly, as PDF readers such as Xodo do. Off by default; nothing
- * here changes the behavior until it is granted.
+ * Android's "All files access", which the person turns on in system settings. With it, On device
+ * lists every PDF in shared storage, as Acrobat does (#5, [LocalFiles.scan]), and a document
+ * another app lent for reading only is saved into its real file in shared storage directly, as
+ * PDF readers such as Xodo do (#491). Off by default; nothing here changes the behavior until it
+ * is granted.
  */
 object AllFilesAccess {
     /**
