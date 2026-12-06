@@ -242,7 +242,7 @@ private fun HomeTabScreen(vm: AppViewModel, onBrowse: () -> Unit) {
             onDismiss = { confirmDeleteSelected = false },
             title = pluralStringResource(R.plurals.home_delete_files_title, rows.size, rows.size),
             confirm = stringResource(R.string.common_delete), destructive = true,
-            onConfirm = { confirmDeleteSelected = false; rows.forEach(vm.home::deleteFile); vm.home.selectedFiles.clear() },
+            onConfirm = { confirmDeleteSelected = false; vm.home.deleteFiles(rows); vm.home.selectedFiles.clear() },
         ) { Text(stringResource(R.string.home_delete_files_body), color = c.text, fontSize = 14.sp) }
     }
     val settingsLabel = stringResource(R.string.home_settings)
@@ -436,7 +436,7 @@ fun tint(hue: Color, dark: Boolean): Color =
 
 /** An empty list's picture, title, line and optional action. */
 @Composable
-fun EmptyState(icon: ImageVector, title: String, body: String, action: String? = null, onAction: (() -> Unit)? = null) {
+fun EmptyState(icon: ImageVector, title: String, body: String, action: String? = null, secondary: Pair<String, () -> Unit>? = null, onAction: (() -> Unit)? = null) {
     val c = pdfColors
     Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(72.dp).clip(CircleShape).background(c.surfaceRaised), contentAlignment = Alignment.Center) {
@@ -450,25 +450,61 @@ fun EmptyState(icon: ImageVector, title: String, body: String, action: String? =
             Spacer(Modifier.height(16.dp))
             Text(action, color = c.accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onAction).padding(8.dp))
         }
+        // a second, quieter way out (#5)
+        secondary?.let { (label, onClick) ->
+            Text(label, color = c.textSecondary, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.clickable(onClick = onClick).padding(8.dp))
+        }
     }
 }
 
+/** What On device says with nothing to show (#5), as [deviceEmptyKind] chooses. */
+internal enum class DeviceEmpty {
+    /** Still looking. */
+    Looking,
+    /** All files access is granted, and no PDF was found. */
+    NoDevicePdfs,
+    /** Android 10, with no folder added: add one. */
+    AddFolder,
+    /** Folders added, none with PDFs: add another, or (Android 11 and later) show every PDF. */
+    NoFolderPdfs,
+    /** Android 11 and later, with no access at all: why All files access is needed. */
+    AskAllFiles,
+}
+
 /**
- * On device with nothing to show (#5). Without All files access, as Acrobat does: why it is needed,
- * a button to the system page that grants it, and Add a folder for the person who would rather
- * choose folders. With it (or on Android 10, which has no such page): no PDFs yet, or still looking.
+ * On device's empty state for: a scan running ([scanning]), any access beyond PdfCraft's own
+ * files ([hasFileAccess]: All files access or an added folder), All files access ([allFiles]),
+ * and whether this Android offers it ([offered]).
+ */
+internal fun deviceEmptyKind(scanning: Boolean, hasFileAccess: Boolean, allFiles: Boolean, offered: Boolean): DeviceEmpty = when {
+    scanning && hasFileAccess -> DeviceEmpty.Looking
+    allFiles -> DeviceEmpty.NoDevicePdfs
+    hasFileAccess -> DeviceEmpty.NoFolderPdfs
+    !offered -> DeviceEmpty.AddFolder
+    else -> DeviceEmpty.AskAllFiles
+}
+
+/**
+ * On device with nothing to show (#5). Without any access, as Acrobat does: why All files access
+ * is needed, a button to the system page that grants it, and Add a folder for the person who would
+ * rather choose folders. With added folders only: none of them has PDFs, add another, or show every
+ * PDF. With All files access: no PDFs yet, or still looking.
  */
 @Composable
 fun DeviceEmptyState(vm: AppViewModel, long: Boolean) {
     val c = pdfColors
     val context = androidx.compose.ui.platform.LocalContext.current
-    when {
-        vm.home.scanning && vm.home.hasFileAccess -> EmptyState(LucideIcons.FileText, stringResource(R.string.home_looking_for_pdfs), "")
-        vm.home.allFilesAccess -> EmptyState(LucideIcons.Smartphone, stringResource(R.string.home_no_device_pdfs_title), stringResource(R.string.home_no_device_pdfs_body))
-        !io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.offered ->
-            if (!vm.home.hasFileAccess) EmptyState(LucideIcons.Smartphone, stringResource(R.string.home_device_files_title), stringResource(if (long) R.string.home_device_files_body_long else R.string.home_device_files_body), stringResource(R.string.home_add_folder)) { vm.home.requestFileAccess() }
-            else EmptyState(LucideIcons.FileText, stringResource(R.string.home_no_pdfs_title), stringResource(R.string.home_no_pdfs_body), stringResource(R.string.home_add_folder)) { vm.home.requestFileAccess() }
-        else -> Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val offered = io.github.artcraftandroid.pdfcraft.engine.AllFilesAccess.offered
+    when (deviceEmptyKind(vm.home.scanning, vm.home.hasFileAccess, vm.home.allFilesAccess, offered)) {
+        DeviceEmpty.Looking -> EmptyState(LucideIcons.FileText, stringResource(R.string.home_looking_for_pdfs), "")
+        DeviceEmpty.NoDevicePdfs -> EmptyState(LucideIcons.Smartphone, stringResource(R.string.home_no_device_pdfs_title), stringResource(R.string.home_no_device_pdfs_body))
+        DeviceEmpty.AddFolder -> EmptyState(LucideIcons.Smartphone, stringResource(R.string.home_device_files_title), stringResource(if (long) R.string.home_device_files_body_long else R.string.home_device_files_body), stringResource(R.string.home_add_folder)) { vm.home.requestFileAccess() }
+        // the folders the person chose are empty: every PDF on the phone is one step away
+        DeviceEmpty.NoFolderPdfs -> EmptyState(
+            LucideIcons.FileText, stringResource(R.string.home_no_pdfs_title), stringResource(R.string.home_no_pdfs_body), stringResource(R.string.home_add_folder),
+            secondary = if (offered) stringResource(R.string.home_all_files_show_all) to { vm.home.requestAllFilesAccess(context) } else null,
+        ) { vm.home.requestFileAccess() }
+        DeviceEmpty.AskAllFiles -> Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(72.dp).clip(CircleShape).background(c.surfaceRaised), contentAlignment = Alignment.Center) {
                 Icon(LucideIcons.Smartphone, null, tint = c.textSecondary, modifier = Modifier.size(34.dp))
             }

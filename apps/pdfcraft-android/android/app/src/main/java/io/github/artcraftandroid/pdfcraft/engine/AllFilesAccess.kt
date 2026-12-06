@@ -73,7 +73,7 @@ object AllFilesAccess {
         if (!runCatching { DocumentsContract.isDocumentUri(context, uri) }.getOrDefault(false)) return null
         val id = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return null
         return when (uri.authority) {
-            "com.android.externalstorage.documents" -> volumePath(id)
+            "com.android.externalstorage.documents" -> volumePath(id, primaryRoot())
             "com.android.providers.downloads.documents" -> id.removePrefix("raw:").takeIf { id.startsWith("raw:") }
                 ?: id.removePrefix("msf:").toLongOrNull()?.takeIf { query }?.let { mediaData(context, MediaStore.Files.getContentUri("external"), it) }
             "com.android.providers.media.documents" -> id.substringAfter(':').toLongOrNull()?.takeIf { query }?.let { mediaData(context, MediaStore.Files.getContentUri("external"), it) }
@@ -81,11 +81,22 @@ object AllFilesAccess {
         }
     }
 
-    /** `primary:Download/a.pdf` → /storage/emulated/0/Download/a.pdf; `1A2B-3C4D:x.pdf` → /storage/1A2B-3C4D/x.pdf. */
-    internal fun volumePath(id: String): String? {
+    /**
+     * The top of this user's primary shared storage: `/storage/emulated/0`, or
+     * `/storage/emulated/10` in a work profile or for another user on the phone.
+     */
+    fun primaryRoot(): String =
+        runCatching { Environment.getExternalStorageDirectory()?.path }.getOrNull()?.takeIf { it.startsWith("/") }?.trimEnd('/')
+            ?: DevicePdfs.DEFAULT_PRIMARY
+
+    /**
+     * `primary:Download/a.pdf` → [primary]/Download/a.pdf (/storage/emulated/0/Download/a.pdf for
+     * the first user); `1A2B-3C4D:x.pdf` → /storage/1A2B-3C4D/x.pdf.
+     */
+    internal fun volumePath(id: String, primary: String = DevicePdfs.DEFAULT_PRIMARY): String? {
         val volume = id.substringBefore(':', "").ifEmpty { return null }
         val rest = id.substringAfter(':')
-        val root = if (volume == "primary") "/storage/emulated/0" else "/storage/$volume"
+        val root = if (volume == "primary") primary.trimEnd('/') else "/storage/$volume"
         return if (rest.isEmpty()) root else "$root/$rest"
     }
 

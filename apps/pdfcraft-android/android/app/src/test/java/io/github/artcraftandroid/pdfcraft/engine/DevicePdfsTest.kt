@@ -16,7 +16,8 @@ class DevicePdfsTest {
         modified: Long = id,
         size: Long = 100,
         data: String? = rel?.let { "/storage/emulated/0/$it$name" },
-    ) = MediaRow(id, name, mime, size, modified, rel, data)
+        directory: Boolean = false,
+    ) = MediaRow(id, name, mime, size, modified, rel, data, directory)
 
     private val none = emptyList<String>()
 
@@ -111,9 +112,66 @@ class DevicePdfsTest {
             // the same name in another folder is another file
             DevicePdfs.Other("tree-b", "a.pdf", "Old", 5, 10_000, "/storage/emulated/0/Documents/Old/a.pdf"),
             // the same name and folder but another size is another file
-            DevicePdfs.Other("sd-c", "a.pdf", "Work", 6, 10_000, "/storage/1A2B-3C4D/Documents/Work/a.pdf"),
+            DevicePdfs.Other("sd-c", "a.pdf", "Work", 6, 10_000, null),
         )
         assertEquals(listOf("tree-b", "sd-c"), DevicePdfs.notInMedia(media, others).map { it.item })
+    }
+
+    @Test
+    fun twoKnownPathsAreTwoFilesEvenWithTheSameNameSizeAndFolder() {
+        val media = DevicePdfs.fromMedia(sequenceOf(row(1, "a.pdf", rel = "Documents/Work/", size = 5)), none).entries
+        // the same folder names on a memory card: another file
+        val card = DevicePdfs.Other("sd-a", "a.pdf", "Work", 5, 10_000, "/storage/1A2B-3C4D/Documents/Work/a.pdf")
+        assertEquals(listOf("sd-a"), DevicePdfs.notInMedia(media, listOf(card)).map { it.item })
+        // a media entry with no path is still matched by name, size and folder
+        val noPath = DevicePdfs.fromMedia(sequenceOf(row(2, "a.pdf", rel = "Documents/Work/", size = 5, data = null)), none).entries
+        assertEquals(emptyList<String>(), DevicePdfs.notInMedia(noPath, listOf(card)).map { it.item })
+    }
+
+    @Test
+    fun aFileInBothIsListedByItsFolderAddressWhenThatIsTheOneToKeep() {
+        val media = DevicePdfs.fromMedia(
+            sequenceOf(
+                row(1, "card.pdf", rel = null, data = "/storage/1A2B-3C4D/Books/card.pdf", modified = 30),
+                row(2, "phone.pdf", rel = "Documents/", modified = 20),
+            ),
+            none,
+        ).entries
+        val others = listOf(
+            DevicePdfs.Other("tree:card", "card.pdf", "Books", 100, 30_000, "/storage/1A2B-3C4D/Books/card.pdf"),
+            DevicePdfs.Other("tree:phone", "phone.pdf", "Documents", 100, 20_000, "/storage/emulated/0/Documents/phone.pdf"),
+        )
+        // a memory card's document keeps its folder's address; the phone's is listed by the media store's
+        val onCard = { o: DevicePdfs.Other<String> -> o.path?.startsWith("/storage/emulated/0/") == false }
+        assertEquals(listOf("tree:card", "media:2"), DevicePdfs.merge(media, others, onCard) { "media:${it.id}" })
+        // without All files access every added folder's document keeps its address
+        assertEquals(listOf("tree:card", "tree:phone"), DevicePdfs.merge(media, others, { true }) { "media:${it.id}" })
+    }
+
+    @Test
+    fun unfinishedSavesTrashedFilesAndFoldersNamedLikeAPdfAreLeftOut() {
+        val rows = sequenceOf(
+            row(1, "keep.pdf"),
+            // a save still being written: its display name is the final one, its file isn't
+            row(2, "saving.pdf", data = "/storage/emulated/0/Download/.pending-1700000000-saving.pdf"),
+            row(3, "old.pdf", data = "/storage/emulated/0/Download/.trashed-1700000000-old.pdf"),
+            // a folder called "Papers.pdf"
+            row(4, "Papers.pdf", mime = null, data = "/storage/emulated/0/Download/Papers.pdf", directory = true),
+            // a file with no type is still listed
+            row(5, "untyped.pdf", mime = null),
+        )
+        assertEquals(listOf(1L, 5L), DevicePdfs.fromMedia(rows, none).entries.map { it.id })
+    }
+
+    @Test
+    fun aRelativePathIsTakenToBeInTheUsersOwnPrimaryStorage() {
+        val work = "/storage/emulated/10"
+        val r = row(1, "a.pdf", rel = "Documents/PdfCraft backups/", data = null)
+        assertEquals("$work/Documents/PdfCraft backups/", DevicePdfs.dirOf(r, work))
+        // the backup folder of a work profile is left out there too
+        val backup = listOf("$work/Documents/PdfCraft backups")
+        assertEquals(emptyList<Long>(), DevicePdfs.fromMedia(sequenceOf(r), backup, primary = work).entries.map { it.id })
+        assertEquals(listOf(1L), DevicePdfs.fromMedia(sequenceOf(r), backup).entries.map { it.id })
     }
 
     @Test

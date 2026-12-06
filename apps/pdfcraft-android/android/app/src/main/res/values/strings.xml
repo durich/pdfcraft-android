@@ -1467,6 +1467,11 @@
     <string name="msg_duplicated">Duplicated as %1$s in Downloads</string>
     <string name="msg_delete_failed">The file couldn\'t be deleted.</string>
     <string name="msg_file_deleted">%1$s deleted</string>
+    <string name="msg_delete_not_allowed">PdfCraft isn\'t allowed to delete this file. Delete it in your file manager.</string>
+    <plurals name="msg_files_deleted">
+        <item quantity="one">%d file deleted</item>
+        <item quantity="other">%d files deleted</item>
+    </plurals>
 
     <!-- ================================================================== -->
     <!-- Files, notifications and errors from the system -->
