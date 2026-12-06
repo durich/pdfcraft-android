@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PdfCraft's Spanish translation. The English original is values/strings_scan_camera.xml. -->
+<resources>
+    <string name="scan_camera_image_unavailable">PdfCraft necesita el permiso de la cámara para tomar una foto.</string>
+</resources>

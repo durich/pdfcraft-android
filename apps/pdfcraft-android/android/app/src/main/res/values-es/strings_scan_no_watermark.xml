@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PdfCraft's Spanish translation. The English original is values/strings_scan_no_watermark.xml. -->
+<resources>
+    <string name="scan_lab_no_watermark">Filtros: ofrecer Sin marca de agua</string>
+</resources>

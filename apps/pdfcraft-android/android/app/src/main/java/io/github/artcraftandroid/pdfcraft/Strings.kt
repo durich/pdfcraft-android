@@ -23,7 +23,7 @@ fun text(@StringRes id: Int, vararg args: Any): String = appContext.getString(id
 fun plural(@PluralsRes id: Int, count: Int, vararg args: Any): String = appContext.resources.getQuantityString(id, count, *args)
 
 /**
- * The language the app runs in, such as "en" or "ar". Before the app has started (plain JVM tests)
+ * The language the app runs in, such as "en", "es" or "ar". Before the app has started (plain JVM tests)
  * there are no translated strings to read, so it is English, the text the code itself holds.
  */
 fun appLanguage(): String =

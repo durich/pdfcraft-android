@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PdfCraft's Spanish translation. The English original is values/strings_home.xml. -->
+<resources>
+    <string name="home_card_fold">Contraer %1$s</string>
+    <string name="home_card_unfold">Abrir %1$s</string>
+    <string name="study_card_more">Más (%1$d)</string>
+    <string name="study_card_fewer">Mostrar menos</string>
+</resources>

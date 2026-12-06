@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PdfCraft's Spanish translation. The English original is values/strings_scan_magic_pro_finish.xml. -->
+<resources>
+    <string name="scan_lab_magic_pro_finish">Magic Pro: papel blanco e impresión más oscura</string>
+    <string name="scan_lab_magic_pro_sharp">Magic Pro: bordes de texto más nítidos</string>
+</resources>

@@ -244,7 +244,7 @@ PdfCraft for Android is in beta.
 | A mouse and a keyboard: the wheel scrolls and zooms, a drag selects text, shortcuts; zoom buttons on DeX and Chromebooks | ✅ |
 | Tablets: Pages, Contents and Bookmarks in a side panel beside the page | ✅ since 0.0.42-beta (42012) |
 | Extra Features in Preferences, off until you turn them on: the status bar in documents, the number of search results | ✅ |
-| Translations: all of the app's text is ready to translate ([how](#translating)) | ✅ · English and Arabic only: every string translated into Arabic, with an in-app language switch since 2026.12.2 (2026120022). Other interface languages are not planned for now |
+| Translations: all of the app's text is ready to translate ([how](#translating)) | ✅ · English, Spanish and Arabic: every string translated into Spanish and Arabic, with an in-app language switch since 2026.12.2 (2026120022). Other interface languages are not planned for now |
 | AI assistant, cloud storage, sharing for review | 🚫 PdfCraft is a local app |
 
 <sub>✅ works today · 🚧 in progress · ⬜ not started · 🚫 not planned</sub>
@@ -278,17 +278,17 @@ Build time dependencies:
 
 ## Translating
 
-PdfCraft's interface is in English and Arabic only. Other interface languages are not accepted for now, and
-`TranslationCompletenessTest` fails if a `values-<language>` folder other than `values-ar` comes back.
+PdfCraft's interface is in English, Spanish and Arabic. Other interface languages are not accepted for now, and
+`TranslationCompletenessTest` fails if a `values-<language>` folder other than `values-ar` and `values-es` comes back.
 
 The English text is in
 [`apps/pdfcraft-android/android/app/src/main/res/values/`](apps/pdfcraft-android/android/app/src/main/res/values/)
-(`strings*.xml`) and the Arabic in `values-ar/` beside it. When you add or change an English string:
+(`strings*.xml`), with the Arabic in `values-ar/` and the Spanish in `values-es/` beside it. When you add or change an English string:
 
-* add the same key to the matching file in `values-ar/`
+* add the same key to the matching file in `values-ar/` and in `values-es/`
 * keep each `name`, the placeholders (`%1$s`, `%2$d`, which you may move) and escapes such as `\'`
 
-The store listing is in `fastlane/metadata/android/en-US/` (English only). PdfCraft's language can be set inside the app under Settings ▸ App ▸ Language (phone language, English or Arabic) since 2026.12.2;
+The store listing is in `fastlane/metadata/android/en-US/`, with a Spanish copy in `es-ES/`. PdfCraft's language can be set inside the app under Settings ▸ App ▸ Language (phone language, English, Spanish or Arabic) since 2026.12.2;
 on Android 13 and newer it is the same setting as the phone's Settings ▸ Apps ▸ PdfCraft ▸ Language. A few messages from the PDF engine, such as some errors and the names in Undo, are English
 for now.
 

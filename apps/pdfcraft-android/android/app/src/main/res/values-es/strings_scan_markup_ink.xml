@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PdfCraft's Spanish translation. The English original is values/strings_scan_markup_ink.xml. -->
+<resources>
+    <string name="scan_markup_remove">Quitar marcas</string>
+</resources>

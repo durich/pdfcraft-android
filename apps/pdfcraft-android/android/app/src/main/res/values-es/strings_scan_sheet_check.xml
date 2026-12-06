@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PdfCraft's Spanish translation. The English original is values/strings_scan_sheet_check.xml. -->
+<resources>
+    <string name="scan_lab_sheet_check">Rechazar esquinas que no pueden ser una sola hoja de papel</string>
+</resources>
