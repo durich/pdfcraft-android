@@ -239,7 +239,7 @@ fn managed_private_file(path: &Path, root: &Path, opened: &std::fs::Metadata) ->
     use std::os::unix::fs::MetadataExt;
     let Ok(root) = root.canonicalize() else { return false };
     #[cfg(not(test))]
-    if !root.to_string_lossy().ends_with("/io.github.mohamedref.pdfcraft/files")
+    if !root.to_string_lossy().ends_with("/ws.geotech.pdfviewercraft/files")
         || !(root.starts_with("/data/user") || root.starts_with("/data/data"))
     {
         return false;

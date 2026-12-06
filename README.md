@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MohamedRef/pdfcraft-android/releases"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get this fork on GitHub" height="60"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MohamedRef/pdfcraft-android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Track this fork with Obtainium" height="60"></a>
+  <a href="https://github.com/durich/pdfcraft-android/releases"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get this fork on GitHub" height="60"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/durich/pdfcraft-android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Track this fork with Obtainium" height="60"></a>
   <br><sub>This fork currently publishes one permanently signed <code>arm64-v8a</code> APK per release. The original project's F-Droid listing and APKs are separate and must not be treated as updates for this app.</sub>
 </p>
 
@@ -52,7 +52,7 @@
 
 ## Desktop engine parity and current release
 
-**Published Android APKs:** every signed ARM64 build is on [GitHub Releases](https://github.com/MohamedRef/pdfcraft-android/releases), with its `versionName (versionCode)` in the title and a `.sha256` sidecar next to the APK. The newest is always on the [latest release](https://github.com/MohamedRef/pdfcraft-android/releases/latest) page. Each release's notes (also in [`docs/releases`](docs/releases)) list its changes, its source commit and what was not verified on a device. Check that the package ID and permanent signing certificate match an installed build before upgrading.
+**Published Android APKs:** every signed ARM64 build is on [GitHub Releases](https://github.com/durich/pdfcraft-android/releases), with its `versionName (versionCode)` in the title and a `.sha256` sidecar next to the APK. The newest is always on the [latest release](https://github.com/durich/pdfcraft-android/releases/latest) page. Each release's notes (also in [`docs/releases`](docs/releases)) list its changes, its source commit and what was not verified on a device. Check that the package ID and permanent signing certificate match an installed build before upgrading.
 
 **Engine baseline:** this branch syncs the mobile Rust engine to [upstream PdfCraft v0.23.0](https://github.com/storytold/pdfcraft/releases/tag/v0.23.0) (since 2026.11.32 (2026110322), [#927](https://github.com/MohamedRef/pdfcraft-android/pull/927)). The [Android engine notes](docs/ANDROID_ENGINE_0.23.0_UPGRADE.md) record the shared dependencies and the mobile-specific parsing, rendering and saving behavior. Released APKs have their own engine baseline in the [release notes](docs/releases).
 

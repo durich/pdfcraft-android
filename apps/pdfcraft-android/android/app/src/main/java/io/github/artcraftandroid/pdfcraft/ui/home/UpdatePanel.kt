@@ -154,7 +154,7 @@ internal fun UpdatePanel(showTitle: Boolean = true) {
                 Text(update.notes.take(1000), color = colors.textSecondary, fontSize = 13.sp)
             }
             TextButton(onClick = {
-                uriHandler.openUri("https://github.com/MohamedRef/pdfcraft-android/releases/tag/v${update.version}")
+                uriHandler.openUri("https://github.com/durich/pdfcraft-android/releases/tag/v${update.version}")
             }) {
                 Text(stringResource(R.string.updater_release_details), color = colors.accent)
             }

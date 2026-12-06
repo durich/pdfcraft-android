@@ -25,10 +25,10 @@ import org.json.JSONArray
 
 /** Only published assets from this owner's public GitHub Releases are valid update sources. */
 internal const val UPDATE_RELEASES_URL =
-    "https://api.github.com/repos/MohamedRef/pdfcraft-android/releases?per_page=100"
+    "https://api.github.com/repos/durich/pdfcraft-android/releases?per_page=100"
 
 private const val RELEASE_DOWNLOAD_ROOT =
-    "https://github.com/MohamedRef/pdfcraft-android/releases/download/"
+    "https://github.com/durich/pdfcraft-android/releases/download/"
 private const val APK_MIME = "application/vnd.android.package-archive"
 private const val MAX_APK_BYTES = 300L * 1024L * 1024L
 

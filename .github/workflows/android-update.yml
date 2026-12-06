@@ -358,7 +358,7 @@ jobs:
             grep -qiF "$expected_cert" "$RUNNER_TEMP/certs.txt" || { echo '::error::APK certificate does not match the validated PKCS12 keystore'; exit 1; }
             # Hard pin, also when vars.PDFCRAFT_CERT_SHA256 is unset (issue #106).
             python3 scripts/verify_android_apk_certificate.py "$RUNNER_TEMP/certs.txt"
-            "$aapt" dump badging "$apk" | grep -q "name='io.github.mohamedref.pdfcraft'" || { echo '::error::Wrong application ID'; exit 1; }
+            "$aapt" dump badging "$apk" | grep -q "name='ws.geotech.pdfviewercraft'" || { echo '::error::Wrong application ID'; exit 1; }
             "$aapt" dump badging "$apk" | grep -q "versionCode='[1-9][0-9]*'" || { echo '::error::Invalid version code'; exit 1; }
           done
       - name: Produce checksum and publish build summary
@@ -434,7 +434,7 @@ jobs:
           build="$("${tools}aapt" dump badging "$apk" | awk -F"'" '/^package:/ {print $4; exit}')"
           version_name="$("${tools}aapt" dump badging "$apk" | awk -F"'" '/^package:/ {print $6; exit}')"
           expected_build="$((base_code * 10 + 2))"
-          test "$package_name" = io.github.mohamedref.pdfcraft
+          test "$package_name" = ws.geotech.pdfviewercraft
           test "$version_name" = "$version"
           test "$build" = "$expected_build"
           if gh release view "$tag" >/dev/null 2>&1; then

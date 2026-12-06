@@ -1,6 +1,10 @@
 # Android release signing for PdfCraft Custom
 
-This fork uses app ID `io.github.mohamedref.pdfcraft` and an existing, pinned Android signing certificate. **Preserve the original PKCS#12 keystore**: replacing it with a freshly generated key prevents an APK from installing as an update over the currently signed app.
+This fork (`durich/pdfcraft-android`) uses app ID `ws.geotech.pdfviewercraft` and a pinned Android signing certificate, SHA-256 `567989414c20ec3e69e02da17c836aef060fd008e22c73693bd6880760f8411b`. **Preserve the original PKCS#12 keystore**: replacing it with a freshly generated key prevents an APK from installing as an update over the currently signed app.
+
+### New app ID and signing identity, 2026-12-06
+
+Releases from this fork are a separate app from `MohamedRef/pdfcraft-android` (app ID `io.github.mohamedref.pdfcraft`, certificate `373976ad…8704`): they install side by side, and neither updates the other. The certificate is pinned in `scripts/verify_android_apk_certificate.py` and in the `PDFCRAFT_CERT_SHA256` Actions variable; the app ID is checked by both signing jobs in `android-update.yml`. The in-app updater and the model download prefix read this fork's releases. The keystore and its passwords are kept outside the repository by the owner, backed up offline.
 
 ## Required repository Actions secrets and variable
 

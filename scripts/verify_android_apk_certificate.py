@@ -5,8 +5,8 @@ from pathlib import Path
 import re
 import sys
 
-# Public SHA256 fingerprint of the existing PdfCraft owner PKCS12 certificate.
-EXPECTED = "373976ad691fee59ffb7c7b149f6e0f5d654b79361157a05d8b3b48c0eec8704"
+# Public SHA256 fingerprint of the ws.geotech.pdfviewercraft release PKCS12 certificate (2026-12-06).
+EXPECTED = "567989414c20ec3e69e02da17c836aef060fd008e22c73693bd6880760f8411b"
 
 
 def normalize(text: str) -> str:
