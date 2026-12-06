@@ -2254,4 +2254,22 @@
     <string name="sheet_reading_colors_warm">Pantalla cálida</string>
     <string name="sheet_reading_colors_sepia">Sepia</string>
     <string name="sheet_reading_colors_soft_dark">Gris oscuro</string>
+
+    <!-- Reading mode (#6) -->
+    <string name="viewer_reading_outline">Esquema</string>
+    <string name="viewer_reading_outline_empty">Aún no se encontraron títulos. Sigue leyendo o abre un archivo con marcadores.</string>
+    <string name="viewer_reading_toggle">Modo de lectura</string>
+    <!-- On device without All files access, and with it (#5) -->
+    <string name="home_all_files_title">Permite el acceso a tus archivos</string>
+    <string name="home_all_files_body">Para mostrar todos los PDF de este dispositivo, PdfCraft necesita acceso a todos los archivos.</string>
+    <string name="home_all_files_allow">Permitir en Ajustes</string>
+    <string name="home_all_files_show_all">Mostrar todos los PDF de este dispositivo</string>
+    <string name="home_all_files_hint_close">Ocultar este consejo</string>
+    <string name="home_no_device_pdfs_title">No hay PDF en este dispositivo</string>
+    <string name="home_no_device_pdfs_body">Los PDF guardados en este dispositivo aparecerán aquí.</string>
+    <string name="msg_delete_not_allowed">PdfCraft no tiene permiso para eliminar este archivo. Elimínalo desde tu gestor de archivos.</string>
+    <plurals name="msg_files_deleted">
+        <item quantity="one">%d archivo eliminado</item>
+        <item quantity="other">%d archivos eliminados</item>
+    </plurals>
 </resources>

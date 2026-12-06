@@ -6,9 +6,9 @@
     <string name="in_place_write_back_waiting">Tus cambios se conservan en PdfCraft y se guardarán en el archivo la próxima vez que lo abras.</string>
     <string name="root_read_only_body_lent">PdfCraft solo tenía permiso para leer %1$s, así que no se pueden guardar los cambios ahí. Guarda una copia o, la próxima vez, ábrelo con Abrir archivo en PdfCraft.</string>
     <string name="root_read_only_body_failed">No se pudieron guardar tus cambios en %1$s. Guarda una copia para conservarlos.</string>
-    <string name="all_files_setting">Guardar en los archivos originales</string>
-    <string name="all_files_setting_on">Activado: los archivos que otras apps abren solo para lectura se guardan donde están</string>
-    <string name="all_files_setting_off">Desactivado: los cambios en archivos que otras apps abren solo para lectura se guardan como copia</string>
+    <string name="all_files_setting">Acceso a todos los archivos</string>
+    <string name="all_files_setting_on">Activado: En el dispositivo muestra todos los PDF de este dispositivo, y los archivos que otras apps abren solo para lectura se guardan donde están</string>
+    <string name="all_files_setting_off">Desactivado: En el dispositivo muestra solo los archivos de PdfCraft y las carpetas que agregues, y los cambios en archivos que otras apps abren solo para lectura se guardan como copia</string>
     <string name="all_files_prompt_body">Para guardar directamente en archivos que otras apps abren solo para lectura, otorga a PdfCraft acceso a Todos los archivos en los ajustes de Android, como hacen otros lectores de PDF.</string>
     <string name="all_files_allow">Permitir guardar en los archivos originales</string>
     <string name="all_files_now_writable">Ahora tus cambios se guardan en el archivo original.</string>
