@@ -67,7 +67,22 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
-/** Pictures Reading Mode keeps drawn, at most this many bytes (the rest are drawn again on the way back). */
+/**
+ * How [ReadingModeContent] reflows the text: [Liquid] as one column with running lines left out
+ * and paragraphs joined across pages, [Reading] page by page with each page's own lines kept.
+ */
+enum class ReflowStyle(
+    /** The text size it opens at, in sp. */
+    val textSize: Float,
+    /** Where a double tap past the largest size starts again, in sp. */
+    val smallest: Float,
+) {
+    Liquid(17f, 13f),
+    // close to the printed size, a bit smaller than Liquid's, as the reference's Reading Mode
+    Reading(14f, 11f),
+}
+
+/** Pictures Liquid and Reading mode keep drawn, at most this many bytes (the rest are drawn again on the way back). */
 private const val PICTURE_CACHE_BYTES = 32 * 1024 * 1024
 
 /**
@@ -105,11 +120,14 @@ private suspend fun loadReadingPage(vm: AppViewModel, doc: OpenDocument, page: I
 }
 
 /**
- * Reading Mode, shown in the viewer in place of the pages, as the reference's Liquid Mode does:
- * the document's text reflowed to the screen width in one column, with its pictures between the
- * paragraphs, headings set larger, italics kept, and running headers, footers and page numbers
- * left out. A paragraph a page break cut in two reads as one. The viewer's bars stay (a tap hides
- * them). Pinch or double tap changes the text size. [outlineOpen] shows the document's headings.
+ * The text reflowed in the viewer in place of the pages, in one of two [style]s as the reference
+ * has them. [ReflowStyle.Liquid] (Liquid Mode): the document's text in one column, with its
+ * pictures between the paragraphs, headings set larger, italics kept, and running headers,
+ * footers and page numbers left out; a paragraph a page break cut in two reads as one, and
+ * [outlineOpen] shows the document's headings. [ReflowStyle.Reading] (Reading Mode): each page's
+ * text reflowed on its own, page after page with a thin line between them, its page number and
+ * running lines kept, a paragraph cut by a page break left cut, headings only bold. The viewer's
+ * bars stay (a tap hides them). Pinch or double tap changes the text size.
  */
 @Composable
 fun ReadingModeContent(
@@ -122,15 +140,17 @@ fun ReadingModeContent(
     onOutlineClose: () -> Unit = {},
     /** Where the outline starts: under the bars and the tab strip. */
     outlineTop: Dp = top,
+    style: ReflowStyle = ReflowStyle.Liquid,
 ) {
+    val liquid = style == ReflowStyle.Liquid
     val night = doc.controller.nightMode
     val colors = doc.controller.readingColors
     val palette = colors.takeIf { it.recolorsDocument }
     val paper = palette?.let { Color(it.background) } ?: if (night) Color(0xFF1E1E1E) else Color.White
     val ink = palette?.let { Color(it.text) } ?: if (night) Color(0xFFE6E6E6) else Color(0xFF1B1B1B)
-    // a file reopened in Reading Mode has its page pending (the page canvas never lays out here)
+    // a file reopened in Liquid or Reading mode has its page pending (the page canvas never lays out here)
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (vm.pendingPage ?: doc.viewer.currentPage).coerceIn(0, (doc.pageCount - 1).coerceAtLeast(0)))
-    var size by remember { mutableFloatStateOf(17f) }
+    var size by remember { mutableFloatStateOf(style.textSize) }
     var hint by remember { mutableStateOf<String?>(null) }
     val pinchHint = stringResource(R.string.viewer_reading_hint)
     val scope = rememberCoroutineScope()
@@ -225,7 +245,7 @@ fun ReadingModeContent(
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = { onTap() },
-                            onDoubleTap = { size = if (size * 4f / 3f > 40f) 13f else size * 4f / 3f },
+                            onDoubleTap = { size = if (size * 4f / 3f > 40f) style.smallest else size * 4f / 3f },
                         )
                     },
                 contentPadding = PaddingValues(top = top, bottom = bottom),
@@ -233,17 +253,25 @@ fun ReadingModeContent(
                 items(doc.pageCount) { page ->
                     LaunchedEffect(page, doc.info.generation) {
                         ensure(page)
-                        // the next page decides whether this one's last paragraph goes on there
-                        ensure(page + 1)
+                        // the next page decides whether this one's last paragraph goes on there (Liquid only)
+                        if (liquid) ensure(page + 1)
                     }
-                    // this page from the pages around it only: an arriving page costs the same in any book
-                    val arranged by remember(page, pages) { derivedStateOf { ReadingFlow.arrangeAround(pages, page, body) } }
+                    // this page from the pages around it only: an arriving page costs the same in any book;
+                    // Reading mode's page from itself alone
+                    val arranged by remember(page, pages) {
+                        derivedStateOf { if (liquid) ReadingFlow.arrangeAround(pages, page, body) else pages[page]?.let { ReadingFlow.pageBlocks(it, body) } }
+                    }
                     val blocks = arranged
                     // a page still loading holds a screen's height, so the list can't settle on the wrong page
                     Column(
                         Modifier.fillMaxWidth().then(if (blocks == null) Modifier.fillParentMaxHeight() else Modifier)
                             .padding(horizontal = 20.dp).padding(top = (size * 0.8f).dp),
                     ) {
+                        // Reading mode: a thin line where one page ends and the next begins
+                        if (!liquid && page > 0) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.15f)))
+                            Spacer(Modifier.height((size * 0.8f).dp))
+                        }
                         when {
                             blocks == null -> Unit
                             blocks.isEmpty() && pages[page]?.paragraphs.isNullOrEmpty() && pages[page]?.images.isNullOrEmpty() ->
@@ -252,7 +280,8 @@ fun ReadingModeContent(
                                 if (i > 0) Spacer(Modifier.height((size * 0.8f).dp))
                                 when (b) {
                                     is ReadingBlock.Text -> {
-                                        val font = size * if (b.heading) (b.paragraph.size / body).coerceIn(1.15f, 1.8f) else 1f
+                                        // Reading mode keeps the text's own size: a heading is only bold there
+                                        val font = size * if (b.heading && liquid) (b.paragraph.size / body).coerceIn(1.15f, 1.8f) else 1f
                                         Text(
                                         b.text,
                                         // the column's width: right-to-left text lines up on the right
@@ -276,7 +305,7 @@ fun ReadingModeContent(
                 }
             }
         }
-        if (outlineOpen) ReadingOutline(
+        if (outlineOpen && liquid) ReadingOutline(
             vm, doc, pages, body, top = outlineTop,
             onPick = { page ->
                 onOutlineClose()

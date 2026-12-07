@@ -389,13 +389,14 @@
     <!-- %1$s is the web site's address -->
     <string name="root_open_link_body">Do you want to open the page at %1$s?</string>
 
-    <!-- App dialogs: bookmarks and Reading Mode -->
+    <!-- App dialogs: bookmarks, Liquid mode and Reading mode -->
     <string name="root_delete_bookmarks_title">Delete all bookmarks?</string>
     <string name="root_delete_all">Delete all</string>
     <string name="root_delete_bookmarks_body">All of this document\'s bookmarks are removed.</string>
     <string name="root_reading_mode_title">Reading mode</string>
     <!-- "Continuous", "Single page" and "View settings" are names shown in the viewer -->
     <string name="root_reading_mode_body">Tools work on the page itself. Choose Continuous or Single page in View settings to use this one.</string>
+    <string name="root_liquid_mode_title">Liquid mode</string>
 
     <!-- App dialogs: a password-protected file -->
     <string name="root_enter_password">Enter password</string>
@@ -528,7 +529,7 @@
     <string name="viewer_reading_no_text">No text on this page to reflow.</string>
     <string name="viewer_reading_outline">Outline</string>
     <string name="viewer_reading_outline_empty">No headings found yet. Keep reading, or open a file with bookmarks.</string>
-    <string name="viewer_reading_toggle">Reading mode</string>
+    <string name="viewer_liquid_toggle">Liquid mode</string>
 
     <!-- Read Aloud: the player -->
     <string name="read_aloud_no_voice">Read aloud needs a text-to-speech voice on this device.</string>

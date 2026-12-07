@@ -364,7 +364,7 @@ fun BoxScope.SelectionMenu(vm: AppViewModel, doc: OpenDocument, sel: Selection) 
         canAnnotate = allowed,
         canEditText = doc.writable || doc.source == null,
         // Reading Mode has no Find, as its bar shows
-        canFind = !vm.settings.readingMode,
+        canFind = !vm.settings.reflowing,
     )
     val halfDp = with(density) { ((doc.viewer.viewH - doc.viewer.padTop - doc.viewer.padBottom) / 2f).toDp().value }
     // other apps' text actions (translate, define…), behind More after the app's own rows (#535)

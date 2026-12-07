@@ -499,7 +499,7 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                 document = null
             }
             val recent = withContext(Dispatchers.IO) { recents.list().firstOrNull { it.uri == uri.toString() } }
-            val progressive = opened.size >= 16L * 1024L * 1024L && recent?.reading != true && home.pendingTool == null
+            val progressive = opened.size >= 16L * 1024L * 1024L && recent?.let { io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.remembered(it.reading, it.pageReflow).reflows } != true && home.pendingTool == null
             val info = io.github.artcraftandroid.pdfcraft.engine.OpenTiming.measure("native_open") {
                 eng.command {
                     if (lent != null) {
@@ -569,8 +569,9 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                 doc.controller.panelOpen = kept?.first ?: (info.pages.size >= 2)
                 doc.controller.contentsTab = kept?.second
             }
-            // a file left in Reading Mode reopens in it, unless it was opened for a tool
-            settings.readingMode = recent?.reading == true && home.pendingTool == null
+            // a file left in Liquid or Reading mode reopens in it, unless it was opened for a tool
+            // (a file remembered "reading" before Reading mode existed was in Liquid mode, and reopens there)
+            settings.restoreReaderMode(recent?.takeIf { home.pendingTool == null }?.let { io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.remembered(it.reading, it.pageReflow) } ?: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages)
             document = doc
             tabs.opened(doc, doc.title)
             // a file just opened with its password (#517): one line offers to remove the password
@@ -642,7 +643,7 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                     fail(e.userMessage)
                     closeQuietly(eng, doc)
                     document = null
-                    settings.readingMode = false
+                    settings.leaveReflow()
                     tabs.closed(doc)
                 }
             }
@@ -709,7 +710,7 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                     return@withLock
                 }
                 document = null
-                settings.readingMode = false
+                settings.leaveReflow()
                 val next = tabs.closed(doc)
                 refreshRecents()
                 study.indexLibrary()
@@ -902,8 +903,8 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
         if (d != null) tabs.front(next, d) else open(Uri.parse(next.key))
     }
 
-    /** [reading] and [pending] are the front document's unless a background tab is closed (#138). */
-    internal suspend fun saveAndClose(eng: Engine, doc: OpenDocument, reading: Boolean = settings.readingMode, pending: Int? = pendingPage): Boolean {
+    /** [reader] and [pending] are the front document's unless a background tab is closed (#138). */
+    internal suspend fun saveAndClose(eng: Engine, doc: OpenDocument, reader: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode = settings.readerMode, pending: Int? = pendingPage): Boolean {
         // the spot at the screen's top-left and the zoom, to reopen there (as the reference does)
         val v = doc.viewer
         val spot = if (pending == null && v.mode == io.github.artcraftandroid.pdfcraft.ui.viewer.PageMode.Continuous) v.screenToPage(androidx.compose.ui.geometry.Offset(0f, v.padTop), nearest = true) else null
@@ -915,7 +916,7 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
             val page = pending ?: spot?.page ?: v.currentPage
             doc.source?.let { src ->
                 recents.update(src.toString()) {
-                    it.copy(lastPage = page, reading = reading, lastX = spot?.x ?: -1f, lastY = spot?.y ?: -1f, lastZoom = if (spot != null) zoom else 1f, layout = layout, panel = panel)
+                    it.copy(lastPage = page, reading = reader == io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Liquid, pageReflow = reader == io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Reading, lastX = spot?.x ?: -1f, lastY = spot?.y ?: -1f, lastZoom = if (spot != null) zoom else 1f, layout = layout, panel = panel)
                 }
             }
         }
@@ -1596,8 +1597,8 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
             leaveTool(doc)
             return
         }
-        // as the reference: no tool works on reflowed text; say so and stay in Reading Mode
-        if (settings.readingMode && tool != ViewerTool.None) {
+        // as the reference: no tool works on reflowed text; say so and stay in Liquid or Reading mode
+        if (settings.reflowing && tool != ViewerTool.None) {
             settings.readingModeBlocked = tool
             return
         }

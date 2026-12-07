@@ -234,7 +234,7 @@ internal fun modifiedLabel(t: Long, yesterday: String, now: Long = System.curren
     }
 }
 
-/** View settings: Continuous, Single page, Reading Mode, then the Night Mode switch. */
+/** View settings: Continuous, Single page, Reading mode, pages in a row, then the Night Mode switch. */
 @Composable
 fun ViewSettingsSheet(vm: AppViewModel, doc: OpenDocument) {
     val ctl = doc.controller
@@ -243,18 +243,24 @@ fun ViewSettingsSheet(vm: AppViewModel, doc: OpenDocument) {
         SheetRow(LucideIcons.GalleryVerticalEnd, stringResource(R.string.sheet_continuous), {
             vm.settings.setPageMode(doc, PageMode.Continuous)
             ctl.sheet = ViewerSheet.None
-        }, checked = doc.viewer.mode == PageMode.Continuous && !vm.settings.readingMode)
+        }, checked = doc.viewer.mode == PageMode.Continuous && !vm.settings.reflowing)
         SheetRow(LucideIcons.File, stringResource(R.string.sheet_single_page), {
             vm.settings.setPageMode(doc, PageMode.SinglePage)
             ctl.sheet = ViewerSheet.None
-        }, checked = doc.viewer.mode == PageMode.SinglePage && !vm.settings.readingMode)
+        }, checked = doc.viewer.mode == PageMode.SinglePage && !vm.settings.reflowing)
+        // Reading mode, the third of them as the reference lists it: each page's text reflowed to
+        // the screen, page by page (Liquid mode, the whole text in one column, is the top bar's drop)
+        SheetRow(LucideIcons.BookOpenText, stringResource(R.string.sheet_reading_mode), {
+            ctl.sheet = ViewerSheet.None
+            vm.settings.openReadingMode(doc)
+        }, checked = vm.settings.readerMode == ReaderMode.Reading)
         // pages in a row, scrolled sideways (#152)
         SheetRow(LucideIcons.Columns3, stringResource(R.string.sheet_horizontal), {
             vm.settings.setPageMode(doc, PageMode.Horizontal)
             ctl.sheet = ViewerSheet.None
-        }, checked = doc.viewer.mode == PageMode.Horizontal && !vm.settings.readingMode)
+        }, checked = doc.viewer.mode == PageMode.Horizontal && !vm.settings.reflowing)
         // each page scaled on its own to fill the width, for scans and pages of mixed sizes (#524)
-        if (doc.viewer.mode == PageMode.Continuous && !vm.settings.readingMode) {
+        if (doc.viewer.mode == PageMode.Continuous && !vm.settings.reflowing) {
             SheetRow(LucideIcons.MoveHorizontal, stringResource(R.string.sheet_fit_each_page), { vm.settings.setFitEach(doc, !doc.viewer.fitEach) }) {
                 PdfSwitch(doc.viewer.fitEach, { vm.settings.setFitEach(doc, it) })
             }
@@ -265,24 +271,20 @@ fun ViewSettingsSheet(vm: AppViewModel, doc: OpenDocument) {
             SheetRow(LucideIcons.Columns2, stringResource(R.string.sheet_two_pages), {
                 vm.settings.setSpread(if (vm.settings.spreadPref == Spread.TwoUp && !vm.settings.spreadAuto) Spread.Single else Spread.TwoUp)
                 ctl.sheet = ViewerSheet.None
-            }, checked = vm.settings.spreadPref == Spread.TwoUp && !vm.settings.spreadAuto && !vm.settings.readingMode)
+            }, checked = vm.settings.spreadPref == Spread.TwoUp && !vm.settings.spreadAuto && !vm.settings.reflowing)
             SheetRow(LucideIcons.BookOpen, stringResource(R.string.sheet_two_pages_cover), {
                 vm.settings.setSpread(if (vm.settings.spreadPref == Spread.TwoUpCover && !vm.settings.spreadAuto) Spread.Single else Spread.TwoUpCover)
                 ctl.sheet = ViewerSheet.None
-            }, checked = vm.settings.spreadPref == Spread.TwoUpCover && !vm.settings.spreadAuto && !vm.settings.readingMode)
+            }, checked = vm.settings.spreadPref == Spread.TwoUpCover && !vm.settings.spreadAuto && !vm.settings.reflowing)
         }
         // two pages whenever the window is wide and landscape, one otherwise
         SheetRow(LucideIcons.Columns2, stringResource(R.string.sheet_two_pages_auto), { vm.settings.chooseSpreadAuto(!vm.settings.spreadAuto) }) {
             PdfSwitch(vm.settings.spreadAuto, { vm.settings.chooseSpreadAuto(it) })
         }
         // other readers open the file the same way (its initial view)
-        if (canEditDocument(doc) && !vm.settings.readingMode && vm.settings.layoutHasInitialView(doc)) {
+        if (canEditDocument(doc) && !vm.settings.reflowing && vm.settings.layoutHasInitialView(doc)) {
             SheetRow(LucideIcons.Save, stringResource(R.string.sheet_layout_initial_view), { ctl.sheet = ViewerSheet.None; vm.settings.saveLayoutAsInitialView(doc) })
         }
-        SheetRow(LucideIcons.BookOpenText, stringResource(R.string.sheet_reading_mode), {
-            ctl.sheet = ViewerSheet.None
-            vm.settings.openReadingMode(doc)
-        }, checked = vm.settings.readingMode)
         GroupDivider()
         SheetRow(LucideIcons.Moon, stringResource(R.string.sheet_night_mode), { vm.settings.setNightMode(doc, !ctl.nightMode); ctl.sheet = ViewerSheet.None }) {
             PdfSwitch(ctl.nightMode, { vm.settings.setNightMode(doc, it); ctl.sheet = ViewerSheet.None })

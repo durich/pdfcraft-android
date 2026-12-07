@@ -16,8 +16,13 @@ data class RecentFile(
     /** The page the reader was on (0-based), to reopen there. */
     val lastPage: Int = 0,
     val starred: Boolean = false,
-    /** It was left in Reading Mode, to reopen that way (the reference remembers it for each file). */
+    /**
+     * It was left in Liquid mode, to reopen that way (the reference remembers it for each file).
+     * Written as `reading` from before Reading mode existed, when the water drop's mode had that name.
+     */
     val reading: Boolean = false,
+    /** It was left in Reading mode (each page's text reflowed on its own), to reopen that way. */
+    val pageReflow: Boolean = false,
     /** Where the screen's top-left was on [lastPage] (points) and the zoom, to reopen at the same spot; x < 0: unknown. */
     val lastX: Float = -1f,
     val lastY: Float = -1f,
@@ -40,7 +45,7 @@ class RecentFiles(private val file: File) {
     fun touch(entry: RecentFile) = synchronized(lock) {
         val old = read().firstOrNull { it.uri == entry.uri }
         val merged = entry.copy(
-            starred = old?.starred ?: entry.starred, reading = old?.reading ?: entry.reading,
+            starred = old?.starred ?: entry.starred, reading = old?.reading ?: entry.reading, pageReflow = old?.pageReflow ?: entry.pageReflow,
             lastX = old?.lastX ?: entry.lastX, lastY = old?.lastY ?: entry.lastY, lastZoom = old?.lastZoom ?: entry.lastZoom,
             layout = old?.layout ?: entry.layout, panel = old?.panel ?: entry.panel,
         )
@@ -70,6 +75,7 @@ class RecentFiles(private val file: File) {
                     lastPage = o.optInt("lastPage"),
                     starred = o.optBoolean("starred"),
                     reading = o.optBoolean("reading"),
+                    pageReflow = o.optBoolean("pageReflow"),
                     lastX = o.optDouble("lastX", -1.0).toFloat(),
                     lastY = o.optDouble("lastY", -1.0).toFloat(),
                     lastZoom = o.optDouble("lastZoom", 1.0).toFloat(),
@@ -85,7 +91,7 @@ class RecentFiles(private val file: File) {
         for (r in list.take(MAX)) {
             a.put(
                 JSONObject().put("uri", r.uri).put("name", r.name).put("opened", r.opened).put("pages", r.pages)
-                    .put("size", r.size).put("lastPage", r.lastPage).put("starred", r.starred).put("reading", r.reading)
+                    .put("size", r.size).put("lastPage", r.lastPage).put("starred", r.starred).put("reading", r.reading).put("pageReflow", r.pageReflow)
                     .put("lastX", r.lastX.toDouble()).put("lastY", r.lastY.toDouble()).put("lastZoom", r.lastZoom.toDouble())
                     .apply { r.layout?.let { put("layout", it) }; r.panel?.let { put("panel", it) } },
             )

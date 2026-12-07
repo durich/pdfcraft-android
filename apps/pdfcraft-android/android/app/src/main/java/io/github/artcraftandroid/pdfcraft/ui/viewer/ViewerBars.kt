@@ -133,9 +133,11 @@ fun ViewerTopBar(
     showShare: Boolean = true,
     /** Whether the last Undo or Redo is done, so a held button may repeat (#931). */
     undoReady: () -> Boolean = { true },
-    /** Reading Mode's water drop, in and out of it; null leaves the button out. */
+    /** Liquid mode's water drop, in and out of it; null leaves the button out. */
     onReadingMode: (() -> Unit)? = null,
     readingOn: Boolean = false,
+    /** False in Reading mode, whose bar has no Undo, as the reference's. */
+    showUndo: Boolean = true,
 ) {
     val c = pdfColors
     Row(
@@ -183,7 +185,7 @@ fun ViewerTopBar(
                 onHoldEnded = { steps, ended, pointer -> logUndoHold("undo", steps, ended, pointer) })
             BarIcon(LucideIcons.Redo2, stringResource(R.string.common_redo), onRedo, enabled = canRedo, repeatWhenReady = undoReady,
                 onHoldEnded = { steps, ended, pointer -> logUndoHold("redo", steps, ended, pointer) })
-        } else {
+        } else if (showUndo) {
             UndoMenuButton(canUndo, canRedo, onUndo, onRedo, undoLabel, redoLabel, undoReady)
         }
         // Contents is for reading: with a tool active the bar holds Undo and Redo instead
@@ -191,7 +193,7 @@ fun ViewerTopBar(
             BarIcon(LucideIcons.List, stringResource(R.string.sheet_bookmarks_contents), onContents, modifier = Modifier.testTag(TOP_BAR_CONTENTS_TAG), selected = contentsOpen)
         }
         if (onReadingMode != null && !toolActive) {
-            BarIcon(LucideIcons.Droplet, stringResource(R.string.viewer_reading_toggle), onReadingMode, selected = readingOn)
+            BarIcon(LucideIcons.Droplet, stringResource(R.string.viewer_liquid_toggle), onReadingMode, selected = readingOn)
         }
         if (onSearch != null) BarIcon(LucideIcons.Search, stringResource(R.string.viewer_find_in_document), onSearch)
         if (onShare != null && (showShare || onContents == null)) BarIcon(LucideIcons.Share2, stringResource(R.string.common_share), onShare)
@@ -976,7 +978,7 @@ private fun SaveStateLabel(state: SaveState, onClick: () -> Unit, compact: Boole
     ) {
         Icon(icon, null, tint = look.icon, modifier = Modifier.size(if (compact) 12.dp else 14.dp))
         Spacer(Modifier.width(4.dp))
-        // a step smaller where the bar is tight (the Reading mode drop beside it on a 404 dp phone), as the name does
+        // a step smaller where the bar is tight (the Liquid mode drop beside it on a 404 dp phone), as the name does
         androidx.compose.foundation.layout.BoxWithConstraints {
             val text = stringResource(label)
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()

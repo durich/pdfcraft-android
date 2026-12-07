@@ -167,7 +167,7 @@ class SharingController internal constructor(private val vm: AppViewModel) {
     fun startPresenting(doc: OpenDocument) {
         val ctl = doc.controller
         if (ctl.tool != ViewerTool.None) vm.leaveTool(doc)
-        vm.settings.readingMode = false
+        vm.settings.leaveReflow()
         doc.selection.clear()
         doc.search.clear()
         ctl.searching = false
@@ -213,9 +213,9 @@ class SharingController internal constructor(private val vm: AppViewModel) {
         // a presentation clicker works even with the shortcuts turned off
         if (!vm.settings.keyboardShortcuts && !doc.controller.presenting) return false
         if (vm.tools.toolScreen != null) return false
-        // tabs (#138): Ctrl+Tab, Ctrl+Shift+Tab and Ctrl+W, in Reading Mode too
+        // tabs (#138): Ctrl+Tab, Ctrl+Shift+Tab and Ctrl+W, in Liquid and Reading mode too
         if (ctrl && !doc.controller.presenting) vm.tabs.key(keyCode, shift)?.let { return it }
-        if (vm.settings.readingMode) return false
+        if (vm.settings.reflowing) return false
         val v = doc.viewer
         val ctl = doc.controller
         val center = androidx.compose.ui.geometry.Offset(v.viewW / 2f, v.viewH / 2f)

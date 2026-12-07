@@ -54,4 +54,18 @@ class RecentFilesTest {
         File(dir, "mixed.json").writeText("""[{"name":"x"},{"uri":"content://ok","name":"ok.pdf"},7]""")
         assertEquals(listOf("content://ok"), RecentFiles(File(dir, "mixed.json")).list().map { it.uri })
     }
+
+    @Test fun readingModeIsRememberedApartFromLiquidAndOldFilesKeepLiquid() {
+        val dir = Files.createTempDirectory("recents").toFile()
+        // written before Reading mode existed: "reading" was the water drop's mode, Liquid now
+        File(dir, "old.json").writeText("""[{"uri":"content://old","name":"old.pdf","reading":true}]""")
+        val old = RecentFiles(File(dir, "old.json")).list().single()
+        assertEquals(io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Liquid, io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.remembered(old.reading, old.pageReflow))
+        val r = RecentFiles(File(dir, "new.json"))
+        r.touch(entry("a"))
+        r.update("a") { it.copy(pageReflow = true) }
+        r.touch(entry("a", opened = 9))
+        val a = r.list().single()
+        assertEquals(io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Reading, io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.remembered(a.reading, a.pageReflow))
+    }
 }

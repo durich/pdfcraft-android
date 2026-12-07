@@ -1,9 +1,10 @@
 package io.github.artcraftandroid.pdfcraft.ui.viewer
 
 /**
- * Reading Mode's layout decisions, free of Compose and the engine so they can be tested on the
- * JVM: which lines are running headers, footers or page numbers, where a page's pictures go
+ * Liquid and Reading mode's layout decisions, free of Compose and the engine so they can be tested
+ * on the JVM: which lines are running headers, footers or page numbers, where a page's pictures go
  * between its paragraphs, which paragraph a page break cut in two, and which text is a heading.
+ * Liquid mode uses all of them ([arrange]); Reading mode reflows each page alone ([pageBlocks]).
  */
 
 /** A picture a page draws ([rect]: top-left-origin points), as `page_images` lists it. */
@@ -289,6 +290,13 @@ object ReadingFlow {
             shown
         }
     }
+
+    /**
+     * [page]'s blocks as Reading mode shows them, from the page alone: every line kept (its page
+     * number and running header or footer too, as the page prints them), pictures where the page
+     * draws them, and nothing joined with the pages before or after it.
+     */
+    fun pageBlocks(page: ReadingPage, body: Float): List<ReadingBlock> = blocks(page, emptySet(), body)
 
     /** How many pages before one [arrangeAround] reads, for a paragraph that runs over several. */
     const val JOIN_REACH = 4

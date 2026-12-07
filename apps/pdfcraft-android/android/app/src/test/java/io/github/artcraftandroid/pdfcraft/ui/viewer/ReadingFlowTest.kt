@@ -260,4 +260,28 @@ class ReadingFlowTest {
         assertTrue((o.x + o.width) / o.scale <= 595.5f && (o.y + o.height) / o.scale <= 842.5f)
         assertNull(ReadingFlow.pictureTile(ReadingImage(3, floatArrayOf(600f, 900f, 700f, 950f)), 595f, 842f, 1000))
     }
+
+    @Test
+    fun readingModeKeepsEachPagesNumberAndRunningHeadAndNeverJoinsAcrossPages() {
+        val body = 11f
+        val p7 = page(7, para(1, "El Principito", 20f, 9f), para(2, "Las personas grandes nunca comprenden nada por", 120f), para(3, "7", 800f, 9f))
+        val p8 = page(8, para(1, "El Principito", 20f, 9f), para(2, "sí solas y es cansador explicarles", 120f), para(3, "8", 800f, 9f))
+        fun shown(p: ReadingPage) = ReadingFlow.pageBlocks(p, body).map { (it as ReadingBlock.Text).text }
+        // as printed: the running head first, the page number last
+        assertEquals(listOf("El Principito", "Las personas grandes nunca comprenden nada por", "7"), shown(p7))
+        // the paragraph the page break cut stays cut: the next page starts with its own lines
+        assertEquals(listOf("El Principito", "sí solas y es cansador explicarles", "8"), shown(p8))
+        // Liquid mode, from the same pages, drops both and joins the paragraph
+        val liquid = ReadingFlow.arrange(mapOf(7 to p7, 8 to p8), body)
+        assertEquals(listOf("Las personas grandes nunca comprenden nada por sí solas y es cansador explicarles"), texts(liquid, 7))
+    }
+
+    @Test
+    fun readingModeShowsThePicturesWhereThePageDrawsThem() {
+        val boa = ReadingImage(1, floatArrayOf(150f, 100f, 450f, 300f))
+        val p = page(7, para(1, "Cuando yo tenía seis años…", 320f), para(2, "7", 800f, 9f), images = listOf(boa))
+        assertEquals(listOf("pic1", "Cuando yo tenía seis años…", "7"), ReadingFlow.pageBlocks(p, 11f).map {
+            when (it) { is ReadingBlock.Picture -> "pic${it.image.number}"; is ReadingBlock.Text -> it.text }
+        })
+    }
 }
