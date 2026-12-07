@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 /** The bundled sample, so a first-time user can try the tools without a file of their own (#202, #345). */
 internal object SampleDocument {
     const val ASSET = "sample/sample.pdf"
-    const val FILE_NAME = "PdfCraft sample.pdf"
+    const val FILE_NAME = "PDF Libre sample.pdf"
 
     /** Where the user's own copy of the sample lives: app storage, so edits save in place. */
     fun target(context: Context): File = File(File(context.filesDir, "sample"), FILE_NAME)

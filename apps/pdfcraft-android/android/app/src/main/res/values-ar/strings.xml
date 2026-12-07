@@ -227,7 +227,7 @@
     <string name="home_engine">محرك PdfCraft</string>
     <string name="home_legal_notice">يعتمد PDF Libre على محرك PdfCraft المكتوب بلغة Rust، بترخيص MIT أو Apache-2.0. لا يتبع PDF Libre شركة Adobe؛ وAcrobat علامة تجارية لشركة Adobe Inc.</string>
     <string name="home_based_on">مبني على PdfCraft</string>
-    <string name="home_based_on_notice">PDF Libre مبني على PdfCraft من storytold (بترخيص MIT أو Apache-2.0).</string>
+    <string name="home_based_on_notice">يستند PDF Libre إلى PdfCraft من storytold (بترخيص MIT أو Apache-2.0).</string>
     <string name="tools_compress_action">ضغط</string>
     <string name="tools_compression_level">مستوى الضغط:</string>
     <string name="tools_compress_high">ضغط عالٍ</string>
@@ -1194,7 +1194,7 @@
     <string name="ink_custom_color_hide">إخفاء اللون المخصص</string>
     <string name="ink_custom_color">لون مخصص…</string>
     <string name="ink_palette_full">وصلت للحد الأقصى من اللوحات. احذف واحدة أولاً.</string>
-    <string name="ink_palette_import_invalid">هذا الملف ليس لوحة ألوان من PdfCraft.</string>
+    <string name="ink_palette_import_invalid">هذا الملف ليس لوحة ألوان من PDF Libre.</string>
     <string name="ink_palette_imported">تم استيراد اللوحة %1$s.</string>
     <string name="ink_palette_exported">تم تصدير اللوحة %1$s.</string>
     <string name="ink_palette_delete">حذف اللوحة</string>

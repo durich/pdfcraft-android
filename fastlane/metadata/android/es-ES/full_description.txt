@@ -1,6 +1,6 @@
 Un lector y editor de PDF nativo para Android, de código abierto y escrito en Rust.
 
-PDF Libre es un lector y editor de PDF para Android, basado en PdfCraft de storytold (https://github.com/storytold/pdfcraft) y en su motor. Sigue el diseño y las herramientas de Acrobat Reader para teléfonos, y todo se queda en tu teléfono: sin cuenta y sin nube.
+PDF Libre es un lector y editor de PDF para Android, basado en PdfCraft de storytold (https://github.com/storytold/pdfcraft, MIT o Apache-2.0) y en su motor. Sigue el diseño y las herramientas de Acrobat Reader para teléfonos, y todo se queda en tu teléfono: sin cuenta y sin nube.
 
 Leer
 * Página continua o individual, Modo de lectura (texto reajustado a la pantalla), Modo nocturno

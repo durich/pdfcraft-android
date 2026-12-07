@@ -1212,7 +1212,7 @@
     <string name="ink_custom_color_hide">Ocultar color personalizado</string>
     <string name="ink_custom_color">Color personalizado…</string>
     <string name="ink_palette_full">Tienes el máximo de paletas permitidas. Elimina una primero.</string>
-    <string name="ink_palette_import_invalid">Ese archivo no es una paleta de PdfCraft.</string>
+    <string name="ink_palette_import_invalid">Ese archivo no es una paleta de PDF Libre.</string>
     <string name="ink_palette_imported">Paleta %1$s importada.</string>
     <string name="ink_palette_exported">Paleta %1$s exportada.</string>
     <string name="ink_palette_delete">Eliminar paleta</string>

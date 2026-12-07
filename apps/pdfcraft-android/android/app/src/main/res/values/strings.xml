@@ -1694,7 +1694,7 @@
     <string name="ink_custom_color_hide">Hide custom color</string>
     <string name="ink_custom_color">Custom color…</string>
     <string name="ink_palette_full">You have the most palettes allowed. Delete one first.</string>
-    <string name="ink_palette_import_invalid">That file is not a PdfCraft palette.</string>
+    <string name="ink_palette_import_invalid">That file is not a PDF Libre palette.</string>
     <string name="ink_palette_imported">Palette %1$s imported.</string>
     <string name="ink_palette_exported">Palette %1$s exported.</string>
     <string name="ink_palette_delete">Delete palette</string>
