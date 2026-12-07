@@ -3,6 +3,8 @@ package io.github.artcraftandroid.pdfcraft.ui.viewer
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -117,23 +119,38 @@ class ViewerTopBarNameTest {
         assertButtonsKeepTheirSize(sample, 360)
     }
 
-    @Test @Config(qualifiers = "en-w404dp-h860dp-xhdpi")
-    fun theReadingModeDropFitsAt404DpWithTheNameInFull() {
-        assertTrue(topBarHoldsReading(404))
-        assertFalse(topBarHoldsReading(403))
-        show(sample, 404, drop = true)
-        assertWhole(sample, "404 dp with the drop")
-        assertButtonsKeepTheirSize(sample, 404)
+    /** The drop keeps its 46 dp on the screen and the name stays one line between Back and Undo (cut in the middle if it must). */
+    private fun assertDropFits(widthDp: Int) {
         val drop = bounds("Reading mode")
-        assertTrue("the drop is ${drop.width} dp wide", drop.width >= 46f - 0.01f && drop.right <= 404.01f)
+        assertTrue("the drop is ${drop.width} dp wide at $widthDp dp", drop.width >= 46f - 0.01f && drop.right <= widthDp + 0.01f)
+        val l = layout(sample)
+        assertEquals(1, l.lineCount)
+        assertEquals(TextOverflow.MiddleEllipsis, l.layoutInput.overflow)
     }
 
-    @Test @Config(qualifiers = "en-w404dp-h860dp-xhdpi")
-    fun withTheDropAndUnsavedChangesTheNameAndTheStateBothShowInFull() {
-        show(sample, 404, SaveState.Unsaved, drop = true)
-        assertWhole(sample, "404 dp with the drop, unsaved")
-        assertWhole("Unsaved changes", "404 dp with the drop, unsaved")
-        assertButtonsKeepTheirSize(sample, 404)
+    @Test @Config(qualifiers = "en-w376dp-h832dp-xhdpi", fontScale = 1.3f)
+    fun theDropShowsOnANarrowPhoneWithLargeText() {
+        // the owner's Pixel 9a: a larger display size (376 dp) and text at 130 %
+        show(sample, 376, drop = true)
+        assertButtonsKeepTheirSize(sample, 376)
+        assertDropFits(376)
+    }
+
+    @Test @Config(qualifiers = "en-w360dp-h800dp-xhdpi")
+    fun withTheDropAndUnsavedChangesAt360DpEveryButtonKeepsItsSize() {
+        show(sample, 360, SaveState.Unsaved, drop = true)
+        assertButtonsKeepTheirSize(sample, 360)
+        assertDropFits(360)
+        // the state is still there for TalkBack when only its icon fits
+        rule.onNode(hasText("Unsaved changes") or hasContentDescription("Unsaved changes"), useUnmergedTree = true).assertExists()
+    }
+
+    @Test @Config(qualifiers = "en-w412dp-h860dp-xhdpi")
+    fun withTheDropAndUnsavedChangesAt412DpTheNameAndTheStateBothShowInFull() {
+        show(sample, 412, SaveState.Unsaved, drop = true)
+        assertWhole(sample, "412 dp with the drop, unsaved")
+        assertWhole("Unsaved changes", "412 dp with the drop, unsaved")
+        assertButtonsKeepTheirSize(sample, 412)
     }
 
     @Test @Config(qualifiers = "en-w384dp-h832dp-xhdpi")
