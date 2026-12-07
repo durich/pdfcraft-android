@@ -312,4 +312,16 @@ class ReadingFlowTest {
         val split = page(10, para(1, "Las personas grandes nunca comprenden nada por", 0f, 12f), para(2, "sí solas", 0f, 12f), reflowed = true)
         assertEquals(listOf("Las personas grandes nunca comprenden nada por sí solas"), ReadingFlow.pageBlocks(split, 12f).map { (it as ReadingBlock.Text).text })
     }
+
+    @Test
+    fun tabsAndUnicodeSpacesBetweenWordsReadAsOneSpace() {
+        // a calibre-made El principito sets a tab between words, sometimes a tab and a space
+        val calibre = "Las\tpersonas\tmayores\tme\tdesanimaron cuando hace\t seis\t años"
+        assertEquals("Las personas mayores me desanimaron cuando hace seis años", ReadingFlow.clean(calibre))
+        assertEquals("a b c d", ReadingFlow.clean(" a\u00A0b\u2009c\u3000 d\n"))
+        // a zero-width space marks a word break without a gap (Thai): it stays
+        assertEquals("ภาษา\u200Bไทย", ReadingFlow.clean("ภาษา\u200Bไทย"))
+        val p = page(4, para(1, "Miré,\tpues,\taquella\taparición\tcon\tlos\tojos", 100f))
+        assertEquals("Miré, pues, aquella aparición con los ojos", (ReadingFlow.blocks(p, emptySet(), 11f).single() as ReadingBlock.Text).text)
+    }
 }

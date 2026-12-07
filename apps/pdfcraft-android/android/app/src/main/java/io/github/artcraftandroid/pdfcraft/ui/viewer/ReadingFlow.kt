@@ -63,7 +63,13 @@ object ReadingFlow {
     // any script's digits (Arabic-Indic ٠-٩ too), not only ASCII
     private val digits = Regex("\\p{Nd}+")
     private val spaces = Regex("\\s+")
-    private val doubleSpaces = Regex(" {2,}")
+    // tabs, line breaks and the Unicode spaces some PDFs set between words (calibre writes a tab for
+    // each one): any run of them reads as one space. Zero-width spaces stay, as they mark word
+    // breaks in scripts such as Thai that show no gap.
+    private val gaps = Regex("[\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+")
+
+    /** [text] as Reading Mode shows it: every gap between words a single space, none at the ends. */
+    fun clean(text: String): String = text.replace(gaps, " ").trim()
 
     fun normalise(text: String): String =
         text.lowercase().replace(digits, "#").replace(spaces, " ").trim()
@@ -251,7 +257,7 @@ object ReadingFlow {
         val texts = mergeLines(ordered, body, pictures, page.reflowed, apart = running)
         val out = mutableListOf<ReadingBlock>()
         // the text layer's fallback has no sizes (each paragraph says 12 pt): never a heading
-        fun text(p: Paragraph) = ReadingBlock.Text(p, p.text.replace('\n', ' ').replace(doubleSpaces, " ").trim(), !page.reflowed && isHeading(p, body))
+        fun text(p: Paragraph) = ReadingBlock.Text(p, clean(p.text), !page.reflowed && isHeading(p, body))
         if (page.reflowed) {
             val (upper, lower) = pictures.partition { it.rect[1] < page.height / 2f }
             upper.forEach { out += ReadingBlock.Picture(it) }
