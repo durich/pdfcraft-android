@@ -102,24 +102,30 @@ One-time setup:
    PLAY_SERVICE_ACCOUNT_JSON=/path/to/play-service-account.json
    ```
 
-4. The upload key is given as for a signed release: `PDFCRAFT_KEYSTORE`, `PDFCRAFT_KEYSTORE_PASSWORD`,
+4. Play gets its own build, `-Ppdfcraft.store=play`: without the GitHub updater and its
+   `REQUEST_INSTALL_PACKAGES`, and without All files access (On device lists the folders the person
+   adds). The Play tasks refuse any other build.
+5. The upload key is given as for a signed release: `PDFCRAFT_KEYSTORE`, `PDFCRAFT_KEYSTORE_PASSWORD`,
    `PDFCRAFT_KEY_ALIAS` and `PDFCRAFT_KEY_PASSWORD` (see `.github/ANDROID_SIGNING.md`). The Play
    tasks refuse a bundle signed with the debug key.
+
+The bundle by hand, for the first upload: `./gradlew -Ppdfcraft.store=play :app:bundleRelease`
+(`app/build/outputs/bundle/release/app-release.aab`).
 
 Check the connection without changing anything on Play (downloads the listing to
 `app/src/main/play/`):
 
 ```sh
-./gradlew :app:bootstrapReleaseListing --listings
+./gradlew -Ppdfcraft.store=play :app:bootstrapReleaseListing --listings
 ```
 
 Each of these sends its changes to Google's review at once. Raise `pdfcraft.version` in
 `gradle.properties` first, since Play refuses a version code it already has.
 
 ```sh
-./gradlew :app:publishReleaseBundle --track internal        # build, sign and upload
-./gradlew :app:promoteReleaseArtifact --from-track internal --promote-track production
-./gradlew :app:publishReleaseListing                         # upload the store listing
+./gradlew -Ppdfcraft.store=play :app:publishReleaseBundle --track internal   # build, sign, upload
+./gradlew -Ppdfcraft.store=play :app:promoteReleaseArtifact --from-track internal --promote-track production
+./gradlew -Ppdfcraft.store=play :app:publishReleaseListing                    # store listing
 ```
 
 Open testing is the `beta` track; closed testing is `alpha`. Declarations (foreground services,

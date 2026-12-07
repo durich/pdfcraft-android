@@ -65,6 +65,16 @@ val appVersionCode: Int = run {
 val releaseKeystore: String? = providers.environmentVariable("PDFCRAFT_KEYSTORE").orNull
 val unsignedRelease: Boolean = providers.gradleProperty("pdfcraft.unsigned").orNull == "true"
 
+// The Google Play build (-Ppdfcraft.store=play): Play updates the app, and its policies refuse an
+// app that installs its own updates or asks for All files access, so this build has neither
+// (src/play/AndroidManifest.xml removes the permissions). On device then lists PdfCraft's files and
+// the folders the person adds with the system's folder picker.
+val playStoreBuild: Boolean = when (val store = providers.gradleProperty("pdfcraft.store").orNull) {
+    null, "github" -> false
+    "play" -> true
+    else -> error("pdfcraft.store=$store: use play or github")
+}
+
 /** rustup's `cargo` (Android Studio may not see rustup's PATH), else `cargo` from PATH; `CARGO` overrides. */
 val cargoExecutable: String = run {
     val exe = if (System.getProperty("os.name").lowercase().startsWith("windows")) "cargo.exe" else "cargo"
@@ -300,6 +310,7 @@ android {
     // The OCR AAR and the optional ARM64 scanner pack supply the same JPEG library.
     packaging.jniLibs.pickFirsts.add("lib/arm64-v8a/libjpeg.so")
     buildFeatures.buildConfig = true
+    defaultConfig.buildConfigField("boolean", "PLAY_STORE", playStoreBuild.toString())
     // Native libraries are stored compressed in the APK (#832): the download is about half the
     // size, and Android unpacks them once at install time.
     packaging.jniLibs.useLegacyPackaging = true
@@ -519,8 +530,15 @@ play {
 tasks.matching { it.name.startsWith("publish") && it.name.endsWith("Bundle") || it.name.startsWith("publish") && it.name.endsWith("Apk") }
     .configureEach {
         doFirst {
+            check(playStoreBuild) { "A Google Play upload must be the Play build: add -Ppdfcraft.store=play" }
             check(releaseKeystore != null && !unsignedRelease) {
                 "A Google Play upload needs the upload key: set PDFCRAFT_KEYSTORE and its passwords (see .github/ANDROID_SIGNING.md)"
             }
         }
     }
+
+if (playStoreBuild) {
+    androidComponents.onVariants { variant ->
+        variant.sources.manifests.addStaticManifestFile("src/play/AndroidManifest.xml")
+    }
+}
