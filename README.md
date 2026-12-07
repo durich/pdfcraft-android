@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/app-icon/pdfcraft-1024.png" alt="PDF Libre's app icon" width="128">
+  <img src="assets/app-icon-pdf-libre/pdf-libre-512.png" alt="PDF Libre's app icon: an open book lifting like wings, with a golden bookmark ribbon, on red" width="128">
 </p>
 
 <h1 align="center">PDF Libre</h1>

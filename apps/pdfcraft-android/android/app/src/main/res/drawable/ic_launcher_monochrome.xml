@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF Libre's themed icon (Android 13+): the open book and its ribbon as one silhouette;
+     the launcher tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M27,37.5 C27,35.8 28.5,34.6 30.2,34.9 C39,36.2 47.5,38.8 53.1,43.3 L53.1,76.3 C47.5,71.8 39,69.2 30.2,67.9 C28.5,67.6 27,66.2 27,64.5 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M81,37.5 C81,35.8 79.5,34.6 77.8,34.9 C76,35.2 74.5,35.5 74.5,35.5 L74.5,56.4 L68,50.6 L61.5,56.4 L61.5,39.4 C59,40.6 56.8,42 54.9,43.3 L54.9,76.3 C60.5,71.8 69,69.2 77.8,67.9 C79.5,67.6 81,66.2 81,64.5 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M63,32 A2,2 0 0 1 65,30 L71,30 A2,2 0 0 1 73,32 L73,53 L68,48.5 L63,53 Z" />
+</vector>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PDF Libre's icon: an open book lifting like wings, with a golden bookmark ribbon
+     (assets/app-icon-pdf-libre/pdf-libre.svg). The artwork sits in the 66 dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- grounding shadow -->
+    <path android:fillColor="#5C0D08" android:fillAlpha="0.32"
+        android:pathData="M27,38 C37,35 47,38 54,44 C61,38 71,35 81,38 L81,73 C71,70 61,73 54,79 C47,73 37,70 27,73 Z" />
+    <!-- left page -->
+    <path android:fillColor="#FFF9F2"
+        android:pathData="M27,37.5 C27,35.8 28.5,34.6 30.2,34.9 C39,36.2 47.5,38.8 54,44 L54,77 C47.5,71.8 39,69.2 30.2,67.9 C28.5,67.6 27,66.2 27,64.5 Z" />
+    <!-- right page -->
+    <path android:fillColor="#FCE5D8"
+        android:pathData="M81,37.5 C81,35.8 79.5,34.6 77.8,34.9 C69,36.2 60.5,38.8 54,44 L54,77 C60.5,71.8 69,69.2 77.8,67.9 C79.5,67.6 81,66.2 81,64.5 Z" />
+    <!-- spine -->
+    <path android:strokeColor="#D93829" android:strokeAlpha="0.3" android:strokeWidth="1.8"
+        android:pathData="M54,44 L54,77" />
+    <!-- text lines -->
+    <path android:strokeColor="#B91C1C" android:strokeAlpha="0.55" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M33,45.5 C39,46.4 44,47.8 48,50" />
+    <path android:strokeColor="#B91C1C" android:strokeAlpha="0.4" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M33,53.5 C39,54.4 44,55.8 48,58" />
+    <path android:strokeColor="#B91C1C" android:strokeAlpha="0.3" android:strokeWidth="3.2" android:strokeLineCap="round"
+        android:pathData="M33,61.5 C38,62.2 42,63.3 45.5,65" />
+    <!-- golden bookmark ribbon -->
+    <path android:pathData="M63,32 A2,2 0 0 1 65,30 L71,30 A2,2 0 0 1 73,32 L73,53 L68,48.5 L63,53 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="68" android:startY="30" android:endX="68" android:endY="53">
+                <item android:offset="0" android:color="#FFFDE047" />
+                <item android:offset="1" android:color="#FFF59E0B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
