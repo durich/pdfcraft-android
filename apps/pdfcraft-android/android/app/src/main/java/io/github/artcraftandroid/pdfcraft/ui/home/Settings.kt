@@ -106,6 +106,7 @@ internal fun settingsStack(page: SettingsPage): List<SettingsPage> = when (page)
 
 /** PdfCraft for Android's own repository: its help, its issues and its source. */
 private const val APP_REPO = "https://github.com/durich/pdfcraft-android"
+private const val UPSTREAM_REPO = "https://github.com/storytold/pdfcraft"
 
 @Composable
 fun SettingsScreen(vm: AppViewModel) {
@@ -258,10 +259,14 @@ internal fun <T> SettingsChoice(title: String, values: List<Pair<T, String>>, se
 @Composable
 private fun rememberLeaving(): (String) -> Unit {
     val uri = LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val noApp = stringResource(R.string.main_error_no_app)
     var leaving by remember { mutableStateOf<String?>(null) }
     leaving?.let { url ->
         PdfDialog(
-            onDismiss = { leaving = null }, title = stringResource(R.string.home_leaving_title), confirm = stringResource(R.string.home_continue), onConfirm = { leaving = null; uri.openUri(url) },
+            onDismiss = { leaving = null }, title = stringResource(R.string.home_leaving_title), confirm = stringResource(R.string.home_continue),
+            // a phone with no browser can't open it: say so rather than stop the app
+            onConfirm = { leaving = null; runCatching { uri.openUri(url) }.onFailure { android.widget.Toast.makeText(context, noApp, android.widget.Toast.LENGTH_SHORT).show() } },
         ) { Text(stringResource(R.string.home_leaving_body), color = pdfColors.text, fontSize = 14.sp) }
     }
     return { leaving = it }
@@ -556,6 +561,7 @@ private fun AboutPage(vm: AppViewModel, open: (SettingsPage) -> Unit) = Group {
     SettingsHeader(stringResource(R.string.home_section_legal))
     SettingsRow(stringResource(R.string.home_licences), { vm.home.showLicences = true }, chevron = true)
     SettingsRow(stringResource(R.string.home_source_code), { leave(APP_REPO) }, trailing = { LinkOut() })
-    SettingsRow(stringResource(R.string.home_engine), { leave("https://github.com/storytold/pdfcraft") }, trailing = { LinkOut() })
+    // PDF Libre is based on PdfCraft: one row credits the upstream project and links to it
+    SettingsRow(stringResource(R.string.home_engine), { leave(UPSTREAM_REPO) }, summary = stringResource(R.string.home_based_on_notice), trailing = { LinkOut() })
     SettingsNote(stringResource(R.string.home_legal_notice))
 }

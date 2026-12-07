@@ -2,14 +2,14 @@
 <!-- PdfCraft's Spanish translation. The English original is values/strings_open_in_place.xml. -->
 <resources>
     <string name="open_in_place">Abrir los PDF en su ubicación</string>
-    <string name="open_in_place_body">Abre los archivos de otras apps directamente, sin copiarlos al almacenamiento de PdfCraft. Desactívalo para copiarlos primero, como hacían las versiones anteriores.</string>
-    <string name="in_place_write_back_waiting">Tus cambios se conservan en PdfCraft y se guardarán en el archivo la próxima vez que lo abras.</string>
-    <string name="root_read_only_body_lent">PdfCraft solo tenía permiso para leer %1$s, así que no se pueden guardar los cambios ahí. Guarda una copia o, la próxima vez, ábrelo con Abrir archivo en PdfCraft.</string>
+    <string name="open_in_place_body">Abre los archivos de otras apps directamente, sin copiarlos al almacenamiento de PDF Libre. Desactívalo para copiarlos primero, como hacían las versiones anteriores.</string>
+    <string name="in_place_write_back_waiting">Tus cambios se conservan en PDF Libre y se guardarán en el archivo la próxima vez que lo abras.</string>
+    <string name="root_read_only_body_lent">PDF Libre solo tenía permiso para leer %1$s, así que no se pueden guardar los cambios ahí. Guarda una copia o, la próxima vez, ábrelo con Abrir archivo en PDF Libre.</string>
     <string name="root_read_only_body_failed">No se pudieron guardar tus cambios en %1$s. Guarda una copia para conservarlos.</string>
     <string name="all_files_setting">Acceso a todos los archivos</string>
     <string name="all_files_setting_on">Activado: En el dispositivo muestra todos los PDF de este dispositivo, y los archivos que otras apps abren solo para lectura se guardan donde están</string>
-    <string name="all_files_setting_off">Desactivado: En el dispositivo muestra solo los archivos de PdfCraft y las carpetas que agregues, y los cambios en archivos que otras apps abren solo para lectura se guardan como copia</string>
-    <string name="all_files_prompt_body">Para guardar directamente en archivos que otras apps abren solo para lectura, otorga a PdfCraft acceso a Todos los archivos en los ajustes de Android, como hacen otros lectores de PDF.</string>
+    <string name="all_files_setting_off">Desactivado: En el dispositivo muestra solo los archivos de PDF Libre y las carpetas que agregues, y los cambios en archivos que otras apps abren solo para lectura se guardan como copia</string>
+    <string name="all_files_prompt_body">Para guardar directamente en archivos que otras apps abren solo para lectura, otorga a PDF Libre acceso a Todos los archivos en los ajustes de Android, como hacen otros lectores de PDF.</string>
     <string name="all_files_allow">Permitir guardar en los archivos originales</string>
     <string name="all_files_now_writable">Ahora tus cambios se guardan en el archivo original.</string>
     <string name="lent_file_changed">Otra app cambió este archivo mientras estaba abierto aquí. Ábrelo de nuevo para verlo como está ahora. Los cambios que no se guardaron antes en él se pierden.</string>

@@ -1,6 +1,6 @@
 Un lector y editor de PDF nativo para Android, de código abierto y escrito en Rust.
 
-PdfCraft es un lector y editor de PDF para Android, basado en el motor de PdfCraft. Sigue el diseño y las herramientas de Acrobat Reader para teléfonos, y todo se queda en tu teléfono: sin cuenta y sin nube.
+PDF Libre es un lector y editor de PDF para Android, basado en PdfCraft de storytold (https://github.com/storytold/pdfcraft, MIT o Apache-2.0) y en su motor. Sigue el diseño y las herramientas de Acrobat Reader para teléfonos, y todo se queda en tu teléfono: sin cuenta y sin nube.
 
 Leer
 * Página continua o individual, Modo de lectura (texto reajustado a la pantalla), Modo nocturno
@@ -23,6 +23,6 @@ Crear archivos nuevos
 * Exporta a Word, RTF, Excel, PowerPoint, JPEG o PNG
 * Reconoce el texto de las páginas escaneadas
 
-Los cambios se guardan en el mismo archivo que abriste. Funciona en vertical y en horizontal, con los temas claro y oscuro. PdfCraft está en beta.
+Los cambios se guardan en el mismo archivo que abriste. Funciona en vertical y en horizontal, con los temas claro y oscuro. PDF Libre está en beta.
 
-PdfCraft no está afiliado a Adobe ni cuenta con su respaldo. Acrobat es una marca comercial de Adobe Inc.
+PDF Libre no está afiliado a Adobe ni cuenta con su respaldo. Acrobat es una marca comercial de Adobe Inc.

@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="assets/app-icon/pdfcraft-1024.png" alt="PdfCraft's app icon" width="128">
+  <img src="assets/app-icon/pdfcraft-1024.png" alt="PDF Libre's app icon" width="128">
 </p>
 
-<h1 align="center">PdfCraft for Android</h1>
+<h1 align="center">PDF Libre</h1>
 
 <p align="center">
-  <b>An Android native open-source PDF reader and editor written in Rust, built on the same engine as the desktop app, <a href="https://github.com/storytold/pdfcraft">PdfCraft</a>, with a Kotlin/Jetpack Compose UI.</b><br>
+  <b>PDF viewer, editor &amp; tools for Android, based on <a href="https://github.com/storytold/pdfcraft">PdfCraft</a> and the PdfCraft Android fork by MohamedRef.</b><br>
+  An Android native open-source PDF reader and editor written in Rust, built on the same engine as the desktop app, with a Kotlin/Jetpack Compose UI.<br>
   Many credits to the original maintainers, <a href="https://github.com/storytold">storytold</a>.
 </p>
 
@@ -190,9 +191,9 @@ Release batches must use `versionName (actual Android versionCode)`, retain the 
 </tr>
 </table>
 
-On device lists every PDF on the phone, newest first, with the folder each one is in (Download, Documents, …), as Adobe Acrobat does. For that PdfCraft asks for Android's All files access, which you turn on in the system settings from On device's Allow in Settings button (or Settings › All files access); the same access also lets PdfCraft save straight into files other apps open for reading only. Without it, On device lists only the files PdfCraft saved itself and the folders you add with Add a folder (Android's folder picker, which can't pick the top of Download or of the storage), and Home search looks in the same list.
+On device lists every PDF on the phone, newest first, with the folder each one is in (Download, Documents, …), as Adobe Acrobat does. For that PDF Libre asks for Android's All files access, which you turn on in the system settings from On device's Allow in Settings button (or Settings › All files access); the same access also lets PdfCraft save straight into files other apps open for reading only. Without it, On device lists only the files PdfCraft saved itself and the folders you add with Add a folder (Android's folder picker, which can't pick the top of Download or of the storage), and Home search looks in the same list.
 
-Changes are saved back to the file when you leave it or switch apps, and the top bar shows Saved, Unsaved changes (tap to save now) or Kept in PdfCraft when the file can't be written. Save a copy continues in the copy and leaves the original as you opened it.
+Changes are saved back to the file when you leave it or switch apps, and the top bar shows Saved, Unsaved changes (tap to save now) or Kept in PDF Libre when the file can't be written. Save a copy continues in the copy and leaves the original as you opened it.
 
 <br>
 
@@ -223,7 +224,7 @@ Changes are saved back to the file when you leave it or switch apps, and the top
 
 ## Planned features
 
-PdfCraft for Android is in beta.
+PDF Libre is in beta.
 
 | Area | Status |
 |---|---|
@@ -247,7 +248,7 @@ PdfCraft for Android is in beta.
 | Tablets: Pages, Contents and Bookmarks in a side panel beside the page | ✅ since 0.0.42-beta (42012) |
 | Extra Features in Preferences, off until you turn them on: the status bar in documents, the number of search results | ✅ |
 | Translations: all of the app's text is ready to translate ([how](#translating)) | ✅ · English, Spanish and Arabic: every string translated into Spanish and Arabic, with an in-app language switch since 2026.12.2 (2026120022). Other interface languages are not planned for now |
-| AI assistant, cloud storage, sharing for review | 🚫 PdfCraft is a local app |
+| AI assistant, cloud storage, sharing for review | 🚫 PDF Libre is a local app |
 
 <sub>✅ works today · 🚧 in progress · ⬜ not started · 🚫 not planned</sub>
 
@@ -280,7 +281,7 @@ Build time dependencies:
 
 ## Translating
 
-PdfCraft's interface is in English, Spanish and Arabic. Other interface languages are not accepted for now, and
+PDF Libre's interface is in English, Spanish and Arabic. Other interface languages are not accepted for now, and
 `TranslationCompletenessTest` fails if a `values-<language>` folder other than `values-ar` and `values-es` comes back.
 
 The English text is in
@@ -290,15 +291,15 @@ The English text is in
 * add the same key to the matching file in `values-ar/` and in `values-es/`
 * keep each `name`, the placeholders (`%1$s`, `%2$d`, which you may move) and escapes such as `\'`
 
-The store listing is in `fastlane/metadata/android/en-US/`, with a Spanish copy in `es-ES/`. PdfCraft's language can be set inside the app under Settings ▸ App ▸ Language (phone language, English, Spanish or Arabic) since 2026.12.2;
-on Android 13 and newer it is the same setting as the phone's Settings ▸ Apps ▸ PdfCraft ▸ Language. A few messages from the PDF engine, such as some errors and the names in Undo, are English
+The store listing is in `fastlane/metadata/android/en-US/`, with a Spanish copy in `es-ES/`. PDF Libre's language can be set inside the app under Settings ▸ App ▸ Language (phone language, English, Spanish or Arabic) since 2026.12.2;
+on Android 13 and newer it is the same setting as the phone's Settings ▸ Apps ▸ PDF Libre ▸ Language. A few messages from the PDF engine, such as some errors and the names in Undo, are English
 for now.
 
 <br>
 
 ## License
 
-[MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE), at your option. PdfCraft for Android is not affiliated with Adobe;
+[MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE), at your option. PDF Libre is not affiliated with Adobe;
 Acrobat is a trademark of Adobe Inc.
 
 <br>

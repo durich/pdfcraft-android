@@ -79,10 +79,10 @@ class SaveButtonTest {
     }
 
     @Test
-    fun keptInPdfCraftIsASaveACopyButton() {
+    fun keptInAppIsASaveACopyButton() {
         bar(SaveState.KeptInApp)
-        assertEquals(Role.Button, role("Kept in PdfCraft"))
-        assertEquals("Save a copy", clickLabel("Kept in PdfCraft"))
+        assertEquals(Role.Button, role("Kept in PDF Libre"))
+        assertEquals("Save a copy", clickLabel("Kept in PDF Libre"))
     }
 
     @Test

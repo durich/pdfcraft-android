@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Scan: the in-app camera (#294), kept apart from strings.xml so parallel scanner work merges cleanly. -->
 <resources>
-    <string name="scan_camera_image_unavailable">يحتاج PdfCraft إلى إذن الكاميرا لالتقاط صورة.</string>
+    <string name="scan_camera_image_unavailable">يحتاج PDF Libre إلى إذن الكاميرا لالتقاط صورة.</string>
     <!-- Review pages, Undo and Done as separate buttons (#780) -->
     <!-- Review pages opens the pages, with one tap back to the camera (#780) -->
 </resources>
