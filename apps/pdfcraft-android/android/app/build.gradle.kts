@@ -529,9 +529,12 @@ play {
 
 tasks.matching { it.name.startsWith("publish") && it.name.endsWith("Bundle") || it.name.startsWith("publish") && it.name.endsWith("Apk") }
     .configureEach {
+        // locals, not the script's properties: a task action can't hold the script (configuration cache)
+        val playStoreBuild = playStoreBuild
+        val uploadKey = releaseKeystore != null && !unsignedRelease
         doFirst {
             check(playStoreBuild) { "A Google Play upload must be the Play build: add -Ppdfcraft.store=play" }
-            check(releaseKeystore != null && !unsignedRelease) {
+            check(uploadKey) {
                 "A Google Play upload needs the upload key: set PDFCRAFT_KEYSTORE and its passwords (see .github/ANDROID_SIGNING.md)"
             }
         }
