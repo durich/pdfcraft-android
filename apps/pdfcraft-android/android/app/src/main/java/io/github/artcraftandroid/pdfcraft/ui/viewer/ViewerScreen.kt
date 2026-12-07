@@ -623,9 +623,9 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                         }
                     } else {
                         val fa = vm.editor.fieldActions
-                        // the water drop: always in Reading Mode (it has no Search), else where the bar has room
-                        // (in Reading Mode the dock is hidden, so the bar keeps the way out there too)
-                        val readingDrop: (() -> Unit)? = if (ctl.tool == ViewerTool.None && (vm.settings.readingMode || (!dockMode && topBarHoldsReading(config.screenWidthDp)))) ({
+                        // the water drop, at every width as the reference shows it: on a narrow phone the name
+                        // gives up the room (in Reading Mode the dock is hidden, so the bar keeps the way out there too)
+                        val readingDrop: (() -> Unit)? = if (ctl.tool == ViewerTool.None && (vm.settings.readingMode || !dockMode)) ({
                             selection.clear()
                             vm.settings.toggleReadingMode(doc)
                         }) else null

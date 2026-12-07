@@ -983,9 +983,12 @@ private fun SaveStateLabel(state: SaveState, onClick: () -> Unit, compact: Boole
             val fitted = remember(text, constraints.maxWidth) {
                 listOf(12f, 11f, 10.5f).firstOrNull { sp ->
                     measurer.measure(text, TextStyle(fontSize = sp.sp), maxLines = 1, softWrap = false).size.width <= constraints.maxWidth
-                } ?: 10.5f
+                }
             }
-            Text(text, color = look.text, fontSize = fitted.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            // where not even the smallest fits (a narrow phone with large text), the icon alone says it;
+            // TalkBack still reads the words
+            if (fitted != null) Text(text, color = look.text, fontSize = fitted.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            else Box(Modifier.semantics { contentDescription = text })
         }
     }
 }
