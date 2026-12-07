@@ -626,8 +626,9 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                     } else {
                         val fa = vm.editor.fieldActions
                         // the water drop, at every width as the reference shows it: on a narrow phone the name
-                        // gives up the room (in Liquid and Reading mode the dock is hidden, so the bar keeps the way out there too)
-                        val readingDrop: (() -> Unit)? = if (ctl.tool == ViewerTool.None && (vm.settings.reflowing || !dockMode)) ({
+                        // gives up the room. With the dock too: the dock has no Liquid mode (its View settings
+                        // open Reading mode), and in Liquid and Reading mode it is hidden, so the bar is the way out
+                        val readingDrop: (() -> Unit)? = if (ctl.tool == ViewerTool.None) ({
                             selection.clear()
                             vm.settings.toggleLiquidMode(doc)
                         }) else null

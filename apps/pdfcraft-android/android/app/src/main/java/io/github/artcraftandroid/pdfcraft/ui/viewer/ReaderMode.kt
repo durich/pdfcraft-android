@@ -47,6 +47,14 @@ object ReaderModes {
     /** A page view chosen (Continuous, Single page, two pages…) or a tool that needs the pages. */
     fun pages(): ReaderModeStep = ReaderModeStep(ReaderMode.Pages, ReaderMode.Pages)
 
+    /**
+     * Whether going from [from] to [to] drops the page a reflow kept pending: leaving Liquid or
+     * Reading mode for the pages when the page canvas is [laidOut] already (it followed the page
+     * read). Before its first layout the canvas still needs the page, and shows it then.
+     */
+    fun dropsPendingPage(from: ReaderMode, to: ReaderMode, laidOut: Boolean): Boolean =
+        from.reflows && !to.reflows && laidOut
+
     /** `reading` and `pageReflow` as a file remembers [mode] ([ReaderMode.remembered] reads them back). */
     fun remember(mode: ReaderMode): Pair<Boolean, Boolean> = (mode == ReaderMode.Liquid) to (mode == ReaderMode.Reading)
 }

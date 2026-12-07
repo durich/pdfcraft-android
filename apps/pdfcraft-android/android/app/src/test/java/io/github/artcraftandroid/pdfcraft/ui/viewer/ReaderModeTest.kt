@@ -47,4 +47,17 @@ class ReaderModeTest {
         assertTrue(ReaderMode.Liquid.reflows)
         assertTrue(ReaderMode.Reading.reflows)
     }
+
+    @Test
+    fun leavingAReflowForThePagesDropsItsPendingPageOnceTheCanvasIsLaidOut() {
+        // Two pages, Present, the drop or a page mode: the laid-out canvas followed the page read
+        assertTrue(ReaderModes.dropsPendingPage(ReaderMode.Liquid, ReaderMode.Pages, laidOut = true))
+        assertTrue(ReaderModes.dropsPendingPage(ReaderMode.Reading, ReaderMode.Pages, laidOut = true))
+        // a canvas never laid out (reopened in a reflow) still needs the page
+        assertFalse(ReaderModes.dropsPendingPage(ReaderMode.Liquid, ReaderMode.Pages, laidOut = false))
+        // between the reflows, or already on the pages, the page stays pending
+        assertFalse(ReaderModes.dropsPendingPage(ReaderMode.Liquid, ReaderMode.Reading, laidOut = true))
+        assertFalse(ReaderModes.dropsPendingPage(ReaderMode.Pages, ReaderMode.Pages, laidOut = true))
+        assertFalse(ReaderModes.dropsPendingPage(ReaderMode.Pages, ReaderMode.Liquid, laidOut = true))
+    }
 }

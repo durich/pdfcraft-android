@@ -206,11 +206,12 @@ object ReadingFlow {
      * paragraph of its own, a word hyphenated at the line's end) put back together: one goes on
      * into the next when [continues] says so and both are set alike.
      */
-    fun mergeLines(ps: List<Paragraph>, body: Float, pictures: List<ReadingImage> = emptyList(), reflowed: Boolean = false): List<Paragraph> {
+    fun mergeLines(ps: List<Paragraph>, body: Float, pictures: List<ReadingImage> = emptyList(), reflowed: Boolean = false, apart: Set<Int> = emptySet()): List<Paragraph> {
         val out = mutableListOf<Paragraph>()
         for (p in ps) {
             val last = out.lastOrNull()
-            if (last != null && sameStyle(last, p) && !startsListItem(p.text) && (reflowed || adjoins(last, p, pictures)) &&
+            // a running line or page number Reading mode keeps ([apart]) is a line of its own: nothing goes on into it or across it
+            if (last != null && last.number !in apart && p.number !in apart && sameStyle(last, p) && !startsListItem(p.text) && (reflowed || adjoins(last, p, pictures)) &&
                 continues(last.text, p.text, !reflowed && isHeading(last, body), !reflowed && isHeading(p, body))
             ) {
                 out[out.size - 1] = last.copy(text = joined(last.text, p.text), box = floatArrayOf(
@@ -235,14 +236,19 @@ object ReadingFlow {
         return pictures.none { it.rect[1] >= top - 1f && it.rect[3] <= bottom + 1f && it.rect[3] - it.rect[1] > 1f }
     }
 
-    fun blocks(page: ReadingPage, dropped: Set<Int>, body: Float): List<ReadingBlock> {
+    /**
+     * [page]'s blocks: [dropped] paragraphs left out (Liquid's running lines), and [running] ones
+     * (Reading mode's, kept as the page prints them) shown as lines of their own that don't count
+     * as the page's text when deciding whether a whole-page picture is the page.
+     */
+    fun blocks(page: ReadingPage, dropped: Set<Int>, body: Float, running: Set<Int> = emptySet()): List<ReadingBlock> {
         val kept = page.paragraphs.filter { it.number !in dropped && it.text.isNotBlank() }
         // one column reads top to bottom (the engine lists text in the order it was drawn, which on
         // an imprint page can put the top block last); columns keep the engine's order
         val ordered = if (!page.reflowed && oneColumn(kept)) kept.sortedBy { it.box[1] } else kept
-        // a plate whose only text is its page number is still a picture page
-        val pictures = page.images.filter { showsPicture(it, page, ordered.isNotEmpty()) }.sortedBy { it.rect[1] }
-        val texts = mergeLines(ordered, body, pictures, page.reflowed)
+        // a plate whose only text is its page number (or running head) is still a picture page
+        val pictures = page.images.filter { showsPicture(it, page, ordered.any { p -> p.number !in running }) }.sortedBy { it.rect[1] }
+        val texts = mergeLines(ordered, body, pictures, page.reflowed, apart = running)
         val out = mutableListOf<ReadingBlock>()
         // the text layer's fallback has no sizes (each paragraph says 12 pt): never a heading
         fun text(p: Paragraph) = ReadingBlock.Text(p, p.text.replace('\n', ' ').replace(doubleSpaces, " ").trim(), !page.reflowed && isHeading(p, body))
@@ -292,11 +298,28 @@ object ReadingFlow {
     }
 
     /**
-     * [page]'s blocks as Reading mode shows them, from the page alone: every line kept (its page
-     * number and running header or footer too, as the page prints them), pictures where the page
-     * draws them, and nothing joined with the pages before or after it.
+     * [page]'s blocks as Reading mode shows them: every line kept (its page number and running
+     * header or footer too, as the page prints them, each a line of its own), pictures where the
+     * page draws them, and nothing joined with the pages before or after it. [neighbours] (the
+     * pages around it that are loaded) only tell its running lines apart.
      */
-    fun pageBlocks(page: ReadingPage, body: Float): List<ReadingBlock> = blocks(page, emptySet(), body)
+    fun pageBlocks(page: ReadingPage, body: Float, neighbours: List<ReadingPage> = emptyList()): List<ReadingBlock> =
+        blocks(page, emptySet(), body, running = keptRunningLines(page, neighbours, body))
+
+    /**
+     * The running lines Reading mode keeps on [page]: [runningLines], and on a reflowed page
+     * (no boxes, no sizes) a short line among its first or last two that a reflowed neighbour
+     * also has there, digits aside ("El Principito" over every page).
+     */
+    fun keptRunningLines(page: ReadingPage, neighbours: List<ReadingPage>, body: Float): Set<Int> {
+        val running = runningLines(page, neighbours, body)
+        if (!page.reflowed) return running
+        fun ends(ps: List<Paragraph>) = (ps.take(2) + ps.takeLast(2)).filter { it.text.length <= RUNNING_MAX_CHARS }
+        val elsewhere = neighbours.filter { it.page != page.page && it.reflowed }.map { n -> ends(n.paragraphs).map { normalise(it.text) }.toSet() }
+        return running + ends(page.paragraphs).filter { p ->
+            normalise(p.text).let { key -> key.isNotEmpty() && elsewhere.any { key in it } }
+        }.map { it.number }
+    }
 
     /** How many pages before one [arrangeAround] reads, for a paragraph that runs over several. */
     const val JOIN_REACH = 4

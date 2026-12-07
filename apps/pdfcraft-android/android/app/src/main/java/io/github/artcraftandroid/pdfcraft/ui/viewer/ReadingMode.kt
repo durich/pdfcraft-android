@@ -253,13 +253,14 @@ fun ReadingModeContent(
                 items(doc.pageCount) { page ->
                     LaunchedEffect(page, doc.info.generation) {
                         ensure(page)
-                        // the next page decides whether this one's last paragraph goes on there (Liquid only)
-                        if (liquid) ensure(page + 1)
+                        // the next page decides whether this one's last paragraph goes on there (Liquid), and
+                        // tells a running line from the text (Reading mode)
+                        ensure(page + 1)
                     }
                     // this page from the pages around it only: an arriving page costs the same in any book;
                     // Reading mode's page from itself alone
                     val arranged by remember(page, pages) {
-                        derivedStateOf { if (liquid) ReadingFlow.arrangeAround(pages, page, body) else pages[page]?.let { ReadingFlow.pageBlocks(it, body) } }
+                        derivedStateOf { if (liquid) ReadingFlow.arrangeAround(pages, page, body) else pages[page]?.let { ReadingFlow.pageBlocks(it, body, listOfNotNull(pages[page - 1], pages[page + 1])) } }
                     }
                     val blocks = arranged
                     // a page still loading holds a screen's height, so the list can't settle on the wrong page

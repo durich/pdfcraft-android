@@ -137,25 +137,37 @@ class SettingsController internal constructor(private val vm: AppViewModel) {
     /** Where leaving Liquid mode goes: the pages, or Reading mode when it was opened from there. */
     internal var liquidBack = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages
 
-    /** Show [step]'s mode, logged with the mode it left and [why]. */
+    /**
+     * Show [step]'s mode in [doc] (the front document), logged with the mode it left and [why].
+     * Leaving a reflow for the pages drops the page the reflow kept pending when [doc]'s canvas
+     * is laid out already: it followed the page read, and a stale page would be shown or
+     * remembered later in place of where the reader went next.
+     */
     private fun go(doc: OpenDocument?, step: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModeStep, why: String) {
         if (step.mode != readerMode) io.github.artcraftandroid.pdfcraft.engine.Diag.event(
             io.github.artcraftandroid.pdfcraft.engine.DiagArea.Viewer, "reader_mode", "doc" to doc?.diagNumber, "from" to readerMode, "to" to step.mode, "why" to why,
         )
+        if (io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.dropsPendingPage(readerMode, step.mode, laidOut = (doc?.viewer?.viewW ?: 0f) > 0f)) vm.pendingPage = null
         readerMode = step.mode
         liquidBack = step.liquidBack
     }
 
-    /** Back to the pages (a page view chosen, the document closed): no reflow. */
-    internal fun leaveReflow() {
-        readerMode = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages
+    /** Back to the pages in [doc] ([why]: Present, the document closed or sent to its tab): no reflow. */
+    internal fun leaveReflow(doc: OpenDocument?, why: String) {
+        if (readerMode != io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages) go(doc, io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.pages(), why)
         liquidBack = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages
     }
 
-    /** [mode] as a file or tab remembered it, with no way back into Reading mode from Liquid. */
-    internal fun restoreReaderMode(mode: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode) {
+    /**
+     * [mode] as a file or tab remembered it. [back] is where leaving Liquid goes: a tab keeps it
+     * (Liquid opened from Reading mode goes back there), a file reopens with the pages.
+     */
+    internal fun restoreReaderMode(
+        mode: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode,
+        back: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages,
+    ) {
         readerMode = mode
-        liquidBack = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages
+        liquidBack = if (mode == io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Liquid) back else io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages
     }
 
     /** The page mode documents open in (View settings; the app's default, and each file's own once changed). */
@@ -242,7 +254,7 @@ class SettingsController internal constructor(private val vm: AppViewModel) {
         internal set
 
     fun chooseSpreadAuto(on: Boolean) {
-        go(null, io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.pages(), "spread_auto")
+        go(vm.document, io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.pages(), "spread_auto")
         spreadAuto = on
         io.github.artcraftandroid.pdfcraft.engine.Diag.event(io.github.artcraftandroid.pdfcraft.engine.DiagArea.Viewer, "spread_auto", "on" to on)
         appPrefs.edit().putBoolean("spreadAuto", on).apply()
@@ -250,7 +262,7 @@ class SettingsController internal constructor(private val vm: AppViewModel) {
 
     fun setSpread(spread: io.github.artcraftandroid.pdfcraft.ui.viewer.Spread) {
         // two pages side by side are page views: leave Liquid and Reading mode for them
-        go(null, io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.pages(), "spread")
+        go(vm.document, io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.pages(), "spread")
         spreadPref = spread
         spreadAuto = false
         io.github.artcraftandroid.pdfcraft.engine.Diag.event(io.github.artcraftandroid.pdfcraft.engine.DiagArea.Viewer, "spread", "spread" to spread)
@@ -262,8 +274,7 @@ class SettingsController internal constructor(private val vm: AppViewModel) {
     }
 
     fun setPageMode(doc: OpenDocument, mode: io.github.artcraftandroid.pdfcraft.ui.viewer.PageMode) {
-        // leaving a reflow: a canvas laid out already followed the page read; else it shows it on layout
-        if (reflowing && doc.viewer.viewW > 0f) vm.pendingPage = null
+        // leaving a reflow: a canvas laid out already followed the page read; else it shows it on layout ([go])
         go(doc, io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.pages(), "page_mode")
         doc.controller.readingOutline = false
         io.github.artcraftandroid.pdfcraft.engine.Diag.event(io.github.artcraftandroid.pdfcraft.engine.DiagArea.Viewer, "page_mode", "doc" to doc.diagNumber, "from" to doc.viewer.mode, "to" to mode, "page" to doc.viewer.currentPage + 1)
@@ -356,14 +367,17 @@ class SettingsController internal constructor(private val vm: AppViewModel) {
      * back to where it was opened from (the pages in the view they were in, or Reading mode).
      */
     fun toggleLiquidMode(doc: OpenDocument) {
-        doc.controller.readingOutline = false
         val step = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.drop(readerMode, liquidBack)
+        // the text isn't there to reflow yet: say so, with nothing logged as toggled
+        if (step.mode.reflows && doc.info.preparing) { vm.tell(text(R.string.document_preparing)); return }
+        doc.controller.readingOutline = false
         io.github.artcraftandroid.pdfcraft.engine.Diag.event(
             io.github.artcraftandroid.pdfcraft.engine.DiagArea.Viewer, "liquid_mode_toggle", "doc" to doc.diagNumber,
             "on" to (step.mode == io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Liquid), "from" to readerMode, "to" to step.mode,
         )
         when (step.mode) {
-            io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages -> setPageMode(doc, doc.viewer.mode)
+            // back to the pages in the view they were in: no page mode chosen, so none logged or saved app-wide
+            io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages -> go(doc, step, "drop")
             else -> openReflow(doc, step, "drop")
         }
     }

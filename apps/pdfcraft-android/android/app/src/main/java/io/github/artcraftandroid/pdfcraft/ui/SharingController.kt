@@ -167,7 +167,7 @@ class SharingController internal constructor(private val vm: AppViewModel) {
     fun startPresenting(doc: OpenDocument) {
         val ctl = doc.controller
         if (ctl.tool != ViewerTool.None) vm.leaveTool(doc)
-        vm.settings.leaveReflow()
+        vm.settings.leaveReflow(doc, "present")
         doc.selection.clear()
         doc.search.clear()
         ctl.searching = false

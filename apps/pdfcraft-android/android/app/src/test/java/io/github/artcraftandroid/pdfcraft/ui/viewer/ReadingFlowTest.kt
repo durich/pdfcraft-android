@@ -284,4 +284,32 @@ class ReadingFlowTest {
             when (it) { is ReadingBlock.Picture -> "pic${it.image.number}"; is ReadingBlock.Text -> it.text }
         })
     }
+
+    @Test
+    fun readingModeKeepsThePictureOfAPlateWhoseOnlyTextIsItsPageNumber() {
+        val plate = ReadingImage(1, floatArrayOf(0f, 0f, 595f, 842f))
+        val p = page(5, para(1, "5", 815f, 9f), images = listOf(plate))
+        // the plate is the page, and its number is still shown under it, as printed
+        assertEquals(listOf("pic1", "5"), ReadingFlow.pageBlocks(p, 11f).map {
+            when (it) { is ReadingBlock.Picture -> "pic${it.image.number}"; is ReadingBlock.Text -> it.text }
+        })
+        // a page with text over a whole-page background still leaves the background out
+        val text = page(6, para(1, "Words over a background", 300f), para(2, "6", 815f, 9f), images = listOf(plate))
+        assertEquals(listOf("Words over a background", "6"), ReadingFlow.pageBlocks(text, 11f).map { (it as ReadingBlock.Text).text })
+    }
+
+    @Test
+    fun readingModeNeverRunsARunningHeadIntoTheTextOfAReflowedPage() {
+        // the text layer's fallback: no boxes, every line 12 pt, so only the words tell the head apart
+        val p7 = page(7, para(1, "El Principito", 0f, 12f), para(2, "Las personas grandes nunca comprenden nada por", 0f, 12f), para(3, "7", 0f, 12f), reflowed = true)
+        val p8 = page(8, para(1, "El Principito", 0f, 12f), para(2, "sí solas y es cansador explicarles", 0f, 12f), para(3, "8", 0f, 12f), reflowed = true)
+        val shown = ReadingFlow.pageBlocks(p8, 12f, listOf(p7)).map { (it as ReadingBlock.Text).text }
+        assertEquals(listOf("El Principito", "sí solas y es cansador explicarles", "8"), shown)
+        // and nothing runs on across the page number into a line after it
+        val p9 = page(9, para(1, "9", 0f, 12f), para(2, "nada por", 0f, 12f), reflowed = true)
+        assertEquals(listOf("9", "nada por"), ReadingFlow.pageBlocks(p9, 12f).map { (it as ReadingBlock.Text).text })
+        // lines the engine split on a reflowed page still read as one paragraph
+        val split = page(10, para(1, "Las personas grandes nunca comprenden nada por", 0f, 12f), para(2, "sí solas", 0f, 12f), reflowed = true)
+        assertEquals(listOf("Las personas grandes nunca comprenden nada por sí solas"), ReadingFlow.pageBlocks(split, 12f).map { (it as ReadingBlock.Text).text })
+    }
 }
