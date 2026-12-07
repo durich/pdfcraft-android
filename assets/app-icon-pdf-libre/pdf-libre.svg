@@ -1,0 +1,40 @@
+<!-- Classic 05: Unfolding Libre Book — Two symmetric open pages lifting outward like wings with a golden bookmark ribbon. Palette: #D93829, #9E1F16, #FFF9F2, #FDE4D8, #FBBF24 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D93829"/>
+      <stop offset="100%" stop-color="#9E1F16"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed adaptive background -->
+  <rect width="108" height="108" fill="url(#bg)"/>
+
+  <!-- Grounding shadow -->
+  <path d="M 27 38 C 37 35 47 38 54 44 C 61 38 71 35 81 38 L 81 73 C 71 70 61 73 54 79 C 47 73 37 70 27 73 Z"
+        fill="#5C0D08" opacity="0.32"/>
+
+  <!-- Left open page -->
+  <path d="M 27 37.5 C 27 35.8 28.5 34.6 30.2 34.9 C 39 36.2 47.5 38.8 54 44 L 54 77 C 47.5 71.8 39 69.2 30.2 67.9 C 28.5 67.6 27 66.2 27 64.5 Z"
+        fill="#FFF9F2"/>
+
+  <!-- Right open page (slightly warmer for depth) -->
+  <path d="M 81 37.5 C 81 35.8 79.5 34.6 77.8 34.9 C 69 36.2 60.5 38.8 54 44 L 54 77 C 60.5 71.8 69 69.2 77.8 67.9 C 79.5 67.6 81 66.2 81 64.5 Z"
+        fill="#FCE5D8"/>
+
+  <!-- Center spine crease -->
+  <line x1="54" y1="44" x2="54" y2="77" stroke="#D93829" stroke-width="1.8" opacity="0.3"/>
+
+  <!-- Left page text lines -->
+  <path d="M 33 45.5 C 39 46.4 44 47.8 48 50" fill="none" stroke="#B91C1C" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/>
+  <path d="M 33 53.5 C 39 54.4 44 55.8 48 58" fill="none" stroke="#B91C1C" stroke-width="3.2" stroke-linecap="round" opacity="0.4"/>
+  <path d="M 33 61.5 C 38 62.2 42 63.3 45.5 65" fill="none" stroke="#B91C1C" stroke-width="3.2" stroke-linecap="round" opacity="0.3"/>
+
+  <!-- Golden bookmark ribbon on right page -->
+  <path d="M 63 32 A 2 2 0 0 1 65 30 L 71 30 A 2 2 0 0 1 73 32 L 73 53 L 68 48.5 L 63 53 Z"
+        fill="url(#ribbon)"/>
+</svg>
