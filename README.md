@@ -1,11 +1,12 @@
 <p align="center">
-  <img src="assets/app-icon/pdfcraft-1024.png" alt="PdfCraft's app icon" width="128">
+  <img src="assets/app-icon/pdfcraft-1024.png" alt="PDF Libre's app icon" width="128">
 </p>
 
-<h1 align="center">PdfCraft for Android</h1>
+<h1 align="center">PDF Libre</h1>
 
 <p align="center">
-  <b>An Android native open-source PDF reader and editor written in Rust, built on the same engine as the desktop app, <a href="https://github.com/storytold/pdfcraft">PdfCraft</a>, with a Kotlin/Jetpack Compose UI.</b><br>
+  <b>PDF viewer, editor &amp; tools for Android, based on <a href="https://github.com/storytold/pdfcraft">PdfCraft</a> and the PdfCraft Android fork by MohamedRef.</b><br>
+  An Android native open-source PDF reader and editor written in Rust, built on the same engine as the desktop app, with a Kotlin/Jetpack Compose UI.<br>
   Many credits to the original maintainers, <a href="https://github.com/storytold">storytold</a>.
 </p>
 

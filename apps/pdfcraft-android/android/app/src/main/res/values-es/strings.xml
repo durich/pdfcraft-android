@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- PdfCraft's Spanish translation. The English original is values/strings.xml. -->
 <resources>
-    <string name="open_with">Abrir en PdfCraft</string>
+    <string name="open_with">Abrir en PDF Libre</string>
     <string name="common_ok">Aceptar</string>
     <string name="common_cancel">Cancelar</string>
     <string name="common_done">Listo</string>
@@ -93,7 +93,7 @@
     <string name="home_no_starred_body">Destaca un archivo desde su menú para encontrarlo aquí rápidamente.</string>
     <string name="home_device_files_title">Archivos en tu dispositivo</string>
     <string name="home_device_files_body">Elige carpetas de las que listar los PDF, como Documentos o una carpeta dentro de Descargas. Los archivos que abras desde cualquier lugar se quedan en Recientes.</string>
-    <string name="home_device_files_body_long">Elige carpetas de las que listar los PDF, como Documentos. PdfCraft solo ve las carpetas que elijas; los archivos que abras desde cualquier lugar se quedan en Recientes.</string>
+    <string name="home_device_files_body_long">Elige carpetas de las que listar los PDF, como Documentos. PDF Libre solo ve las carpetas que elijas; los archivos que abras desde cualquier lugar se quedan en Recientes.</string>
     <string name="home_no_pdfs_title">No hay PDF en tus carpetas</string>
     <string name="home_no_pdfs_body">Los PDF de las carpetas que agregaste aparecerán aquí.</string>
     <string name="home_add_folder">Agregar una carpeta</string>
@@ -150,11 +150,11 @@
     <string name="home_sort_newest">Modificados más recientemente</string>
     <string name="home_no_results">Sin resultados</string>
     <string name="home_no_results_body">Revisa la ortografía o prueba un nombre más corto.</string>
-    <string name="home_about_app">Acerca de PdfCraft</string>
+    <string name="home_about_app">Acerca de PDF Libre</string>
     <string name="home_help_support">Ayuda y soporte</string>
     <string name="home_help">Ayuda</string>
     <string name="home_report_problem">Informar un problema o solicitar una función</string>
-    <string name="home_leaving_title">Saliendo de PdfCraft</string>
+    <string name="home_leaving_title">Saliendo de PDF Libre</string>
     <string name="home_continue">Continuar</string>
     <string name="home_leaving_body">Esto abre una página web en tu navegador.</string>
     <string name="home_offer_suggestions">Sugerir palabras que usaste antes al rellenar formularios</string>
@@ -167,7 +167,7 @@
     <string name="home_section_keyboard">Teclado</string>
     <string name="home_keyboard_shortcuts">Atajos de teclado</string>
     <string name="home_keyboard_shortcuts_body">Con un teclado: las letras eligen una herramienta, Esc vuelve a la lectura, Ctrl+Z deshace, Ctrl+F busca, Re Pág y Av Pág cambian de página. Ctrl+/ los muestra todos.</string>
-    <string name="shortcut_group">Visor de PdfCraft</string>
+    <string name="shortcut_group">Visor de PDF Libre</string>
     <string name="shortcut_pen">Lápiz</string>
     <string name="shortcut_highlight">Resaltar texto</string>
     <string name="shortcut_eraser">Borrador</string>
@@ -204,7 +204,9 @@
     <string name="home_licences">Licencias de código abierto</string>
     <string name="home_source_code">Código fuente</string>
     <string name="home_engine">Motor de PdfCraft</string>
-    <string name="home_legal_notice">PdfCraft para Android se basa en el motor en Rust de PdfCraft. MIT OR Apache-2.0. PdfCraft no está afiliado a Adobe; Acrobat es una marca comercial de Adobe Inc.</string>
+    <string name="home_legal_notice">PDF Libre se basa en el motor en Rust de PdfCraft. MIT OR Apache-2.0. PDF Libre no está afiliado a Adobe; Acrobat es una marca comercial de Adobe Inc.</string>
+    <string name="home_based_on">basado en PdfCraft</string>
+    <string name="home_based_on_notice">PDF Libre se basa en PdfCraft de storytold (MIT o Apache-2.0).</string>
     <string name="tools_compress_action">Comprimir</string>
     <string name="tools_compression_level">Nivel de compresión:</string>
     <string name="tools_compress_high">Compresión alta</string>
@@ -371,7 +373,7 @@
     <string name="voice_seek">Posición de reproducción</string>
     <string name="voice_comment_kind">Comentario de voz</string>
     <string name="voice_mic_title">¿Usar el micrófono?</string>
-    <string name="voice_mic_rationale">PdfCraft necesita el micrófono para grabar comentarios de voz. Puedes permitirlo en los ajustes de la app.</string>
+    <string name="voice_mic_rationale">PDF Libre necesita el micrófono para grabar comentarios de voz. Puedes permitirlo en los ajustes de la app.</string>
     <string name="voice_open_settings">Abrir ajustes</string>
     <string name="voice_not_now">Ahora no</string>
     <string name="pages_title">Páginas</string>
@@ -461,7 +463,7 @@
     <string name="sign_remove_id_description">Quitar el ID digital de %1$s</string>
     <string name="sign_remove_id_title">¿Quitar el ID digital?</string>
     <string name="sign_remove">Quitar</string>
-    <string name="sign_remove_id_message">El ID digital de %1$s se quita de PdfCraft. Los documentos ya firmados con él conservan sus firmas.</string>
+    <string name="sign_remove_id_message">El ID digital de %1$s se quita de PDF Libre. Los documentos ya firmados con él conservan sus firmas.</string>
     <string name="sign_add">Agregar</string>
     <string name="sign_id_password_prompt">Escribe la contraseña que protege %1$s.</string>
     <string name="sign_create_about">Un ID creado aquí es autofirmado: muestra cualquier cambio hecho después de firmar, pero nadie garantiza que seas tú. Para eso, usa un ID de una organización.</string>
@@ -474,7 +476,7 @@
     <string name="sign_password_again">La contraseña otra vez</string>
     <string name="sign_password_short">La contraseña necesita al menos 8 caracteres.</string>
     <string name="sign_password_mismatch">Las contraseñas no coinciden.</string>
-    <string name="sign_password_note">PdfCraft no guarda la contraseña y no puede recuperarla: la escribes cada vez que firmas.</string>
+    <string name="sign_password_note">PDF Libre no guarda la contraseña y no puede recuperarla: la escribes cada vez que firmas.</string>
     <string name="sign_add_your_signature">Agrega tu firma</string>
     <string name="sign_signatures">Firmas</string>
     <string name="sign_none">Este documento no tiene firmas.</string>
@@ -701,7 +703,7 @@
     <string name="sheet_import_embedded_bookmarks_unreadable">No se pudo leer el archivo de marcadores seleccionado.</string>
     <string name="sheet_import_embedded_bookmarks_done">Marcadores del PDF agregados. Este cambio se puede deshacer.</string>
     <string name="sheet_import_embedded_bookmarks_unmapped">%1$d destinos de marcadores importados no corresponden a ninguna página de este PDF.</string>
-    <string name="sheet_import_embedded_bookmarks_truncated">Este archivo proviene de marcadores anidados a más profundidad de la que lee PdfCraft. Puede que falten algunas ramas.</string>
+    <string name="sheet_import_embedded_bookmarks_truncated">Este archivo proviene de marcadores anidados a más profundidad de la que lee PDF Libre. Puede que falten algunas ramas.</string>
     <string name="sheet_copy_embedded_bookmarks_busy">Copiando los marcadores incrustados del PDF…</string>
     <string name="sheet_copy_embedded_bookmarks_unavailable">No se pueden agregar marcadores a un PDF cerrado, firmado o de solo lectura. Usa una copia editable.</string>
     <string name="sheet_copy_embedded_bookmarks_same_source">Elige otro PDF como origen.</string>
@@ -910,14 +912,14 @@
     <string name="forms_reset">Restablecer</string>
     <string name="forms_previous_field">Campo anterior</string>
     <string name="forms_next_field">Campo siguiente</string>
-    <string name="msg_engine_not_started">PdfCraft no pudo iniciarse.</string>
+    <string name="msg_engine_not_started">PDF Libre no pudo iniciarse.</string>
     <string name="msg_file_moved">Este archivo se movió o se eliminó.</string>
-    <string name="msg_opened_own_copy">Esta es la copia guardada de PdfCraft. No se puede acceder al original.</string>
-    <string name="viewer_read_only_notice">Los cambios no se pueden guardar en el original. Se conservan en PdfCraft hasta que guardes una copia.</string>
-    <string name="viewer_only_in_app_notice">Este archivo no está en tus archivos. Vino de otra app, así que PdfCraft solo lo conserva durante un tiempo entre tus archivos recientes.</string>
+    <string name="msg_opened_own_copy">Esta es la copia guardada de PDF Libre. No se puede acceder al original.</string>
+    <string name="viewer_read_only_notice">Los cambios no se pueden guardar en el original. Se conservan en PDF Libre hasta que guardes una copia.</string>
+    <string name="viewer_only_in_app_notice">Este archivo no está en tus archivos. Vino de otra app, así que PDF Libre solo lo conserva durante un tiempo entre tus archivos recientes.</string>
     <string name="common_save_downloads">Guardar en Descargas</string>
     <string name="msg_saved_downloads_continues">Guardado como %1$s en Descargas. Ahora estás trabajando en ese archivo.</string>
-    <string name="msg_file_access_lost">PdfCraft ya no puede abrir este archivo. Ábrelo de nuevo desde la app donde está o con Abrir archivo.</string>
+    <string name="msg_file_access_lost">PDF Libre ya no puede abrir este archivo. Ábrelo de nuevo desde la app donde está o con Abrir archivo.</string>
     <string name="msg_undone">Se deshizo: %1$s</string>
     <string name="msg_redone">Se rehízo: %1$s</string>
     <string name="msg_ink_kept">Los trazos que no se guardaron se conservan. Abre Dibujar y toca Listo para guardarlos de nuevo.</string>
@@ -955,7 +957,7 @@
     <string name="msg_sign_read_only">Este documento no se puede modificar, así que no se puede firmar.</string>
     <string name="msg_id_cannot_sign">Este ID digital no puede firmar documentos. %1$s</string>
     <string name="msg_id_added">Se agregó el ID digital de %1$s</string>
-    <string name="msg_id_unusable">PdfCraft no puede usar este archivo como ID digital: %1$s</string>
+    <string name="msg_id_unusable">PDF Libre no puede usar este archivo como ID digital: %1$s</string>
     <string name="msg_busy_creating_id">Creando tu ID digital…</string>
     <string name="msg_id_created">ID digital creado</string>
     <string name="msg_busy_signing">Firmando…</string>
@@ -978,7 +980,7 @@
     <string name="msg_picture_unreadable">No se pudo leer la imagen.</string>
     <string name="msg_gif_not_supported">No se pueden agregar imágenes GIF.</string>
     <string name="msg_form_cleared">Formulario borrado</string>
-    <string name="msg_button_submit">Este botón envía el formulario en línea, algo que PdfCraft no hace.</string>
+    <string name="msg_button_submit">Este botón envía el formulario en línea, algo que PDF Libre no hace.</string>
     <string name="msg_suggestions_cleared">Sugerencias borradas</string>
     <string name="msg_that_file_unreadable">No se pudo leer ese archivo.</string>
     <string name="msg_named_file_unreadable">No se pudo leer %1$s.</string>
@@ -1311,20 +1313,20 @@
     <string name="updater_progress">%1$d%% · %2$s / %3$s MB</string>
     <string name="updater_download_verified">Descarga completa y verificada. Confirma la instalación abajo.</string>
     <string name="updater_paused">Descarga en pausa. Se conservó tu progreso.</string>
-    <string name="updater_paused_background">Descarga en pausa mientras PdfCraft estaba en segundo plano. Continúa cuando vuelvas.</string>
+    <string name="updater_paused_background">Descarga en pausa mientras PDF Libre estaba en segundo plano. Continúa cuando vuelvas.</string>
     <string name="updater_interrupted">Descarga interrumpida. Toca Reanudar para reintentar.</string>
     <string name="updater_resume">Reanudar descarga</string>
     <string name="updater_download">Descargar actualización</string>
     <string name="updater_download_browser">Descargar en el navegador</string>
     <string name="updater_browser_open_error">No se pudo abrir la descarga oficial de GitHub en tu navegador.</string>
-    <string name="updater_browser_notice">Si la descarga en PdfCraft falla, prueba el enlace oficial en tu navegador. Una descarga del navegador se debe instalar a mano y PdfCraft no puede comprobarla.</string>
+    <string name="updater_browser_notice">Si la descarga en PDF Libre falla, prueba el enlace oficial en tu navegador. Una descarga del navegador se debe instalar a mano y PDF Libre no puede comprobarla.</string>
     <string name="updater_pause">Pausar</string>
     <string name="updater_apk_ready">Actualización descargada y comprobada</string>
     <string name="updater_confirm_install">Confirma la instalación en el instalador de Android.</string>
-    <string name="updater_allow_install">Permite que PdfCraft instale actualizaciones en Ajustes y luego toca Instalar de nuevo.</string>
+    <string name="updater_allow_install">Permite que PDF Libre instale actualizaciones en Ajustes y luego toca Instalar de nuevo.</string>
     <string name="updater_installer_error">Android no pudo abrir el instalador.</string>
     <string name="updater_install">Instalar actualización</string>
-    <string name="updater_install_notice">La instalación siempre pide tu aprobación. PdfCraft primero comprueba que la actualización esté firmada por PdfCraft y coincida con la versión publicada.</string>
+    <string name="updater_install_notice">La instalación siempre pide tu aprobación. PDF Libre primero comprueba que la actualización esté firmada por PDF Libre y coincida con la versión publicada.</string>
     <string name="ink_width_value">%1$.1f pt</string>
     <string name="ink_style_ballpoint">Bolígrafo</string>
     <string name="ink_style_fountain">Pluma estilográfica</string>
@@ -1377,11 +1379,11 @@
     <string name="viewer_hint_callout">Toca hacia dónde apunta la llamada</string>
     <string name="ink_lasso_recolor">Aplicar el color del lápiz</string>
     <string name="ink_lasso_not_turned">Los rectángulos, óvalos, cuadros de texto y sellos se redimensionan, no se giran.</string>
-    <string name="attachment_install_refused">%1$s es un paquete de app. PdfCraft no abre apps adjuntas a los PDF.</string>
-    <string name="discard_kept_recovery">El archivo original parece dañado, así que PdfCraft conservó tu copia editada. Abre el archivo de nuevo para guardar una copia.</string>
-    <string name="files_error_write_unverified">PdfCraft guardó tus cambios, pero la app que contiene este archivo no los almacenó por completo. Tus cambios se conservan en PdfCraft; intenta guardar de nuevo o guarda una copia.</string>
-    <string name="msg_copy_request_lost">PdfCraft se cerró mientras elegías dónde guardar la copia, así que no se guardó nada. Se quitó el archivo vacío que quedó ahí.</string>
-    <string name="msg_copy_request_lost_kept">PdfCraft se cerró mientras elegías dónde guardar la copia, así que no se guardó nada. Revisa si quedó un archivo vacío en esa ubicación.</string>
+    <string name="attachment_install_refused">%1$s es un paquete de app. PDF Libre no abre apps adjuntas a los PDF.</string>
+    <string name="discard_kept_recovery">El archivo original parece dañado, así que PDF Libre conservó tu copia editada. Abre el archivo de nuevo para guardar una copia.</string>
+    <string name="files_error_write_unverified">PDF Libre guardó tus cambios, pero la app que contiene este archivo no los almacenó por completo. Tus cambios se conservan en PDF Libre; intenta guardar de nuevo o guarda una copia.</string>
+    <string name="msg_copy_request_lost">PDF Libre se cerró mientras elegías dónde guardar la copia, así que no se guardó nada. Se quitó el archivo vacío que quedó ahí.</string>
+    <string name="msg_copy_request_lost_kept">PDF Libre se cerró mientras elegías dónde guardar la copia, así que no se guardó nada. Revisa si quedó un archivo vacío en esa ubicación.</string>
     <string name="home_section_diagnostics">Diagnóstico</string>
     <string name="home_record_diagnostics">Grabar registro de diagnóstico</string>
     <string name="home_record_diagnostics_body">Registra la apertura, el dibujo, los guardados, los escaneos, la memoria y los errores como nombres de eventos, horas, recuentos y tamaños, nunca nombres de archivos, rutas ni contenido. Al desactivarlo se elimina.</string>
@@ -1457,12 +1459,12 @@
     <string name="notebook_template_saved">Plantilla %1$s guardada</string>
     <string name="updater_err_checksum">La actualización descargada no coincide con la versión publicada, así que no se instaló. Intenta descargarla de nuevo.</string>
     <string name="updater_err_invalid_apk">El archivo descargado no es una app de Android firmada válida.</string>
-    <string name="updater_err_wrong_build">El archivo descargado no es la actualización de PdfCraft esperada.</string>
-    <string name="updater_err_certificate">La actualización descargada no está firmada por PdfCraft, así que no puede reemplazar la app instalada.</string>
+    <string name="updater_err_wrong_build">El archivo descargado no es la actualización de PDF Libre esperada.</string>
+    <string name="updater_err_certificate">La actualización descargada no está firmada por PDF Libre, así que no puede reemplazar la app instalada.</string>
     <string name="updater_err_android_version">Esta actualización necesita una versión de Android más reciente.</string>
     <string name="updater_err_abi">Esta actualización no está compilada para el procesador de este dispositivo.</string>
     <string name="updater_err_storage">No se pudo guardar la actualización en este dispositivo. Libera espacio e inténtalo de nuevo.</string>
-    <string name="updater_err_untrusted">El enlace de la actualización no proviene de las GitHub Releases oficiales de PdfCraft, así que se rechazó.</string>
+    <string name="updater_err_untrusted">El enlace de la actualización no proviene de las GitHub Releases oficiales de PDF Libre, así que se rechazó.</string>
     <string name="updater_err_server">El servidor de descarga envió una respuesta inesperada. Inténtalo más tarde o descárgala en el navegador.</string>
     <string name="comments_more">Más opciones de comentarios</string>
     <string name="comments_search">Buscar comentarios</string>
@@ -1781,7 +1783,7 @@
     <string name="focus_pause">Pausar</string>
     <string name="focus_resume">Reanudar</string>
     <string name="focus_stop">Detener</string>
-    <string name="focus_hint">La concentración y el descanso se alternan hasta que te detengas. La notificación muestra la cuenta regresiva cuando PdfCraft está en segundo plano.</string>
+    <string name="focus_hint">La concentración y el descanso se alternan hasta que te detengas. La notificación muestra la cuenta regresiva cuando PDF Libre está en segundo plano.</string>
     <string name="focus_break_started">Hora de un descanso</string>
     <string name="focus_work_started">De vuelta a la concentración</string>
     <string name="study_section">Estadísticas de estudio</string>
@@ -1882,7 +1884,7 @@
     <string name="save_state_saved">Guardado</string>
     <string name="save_state_saving">Guardando…</string>
     <string name="save_state_unsaved">Cambios sin guardar</string>
-    <string name="save_state_kept">Conservado en PdfCraft</string>
+    <string name="save_state_kept">Conservado en PDF Libre</string>
     <string name="msg_copy_continues">Guardado como %1$s. Ahora estás trabajando en la copia; el original está como lo abriste.</string>
     <string name="msg_copy_continues_saved_before">Guardado como %1$s. Ahora estás trabajando en la copia. Los cambios guardados antes ya estaban en el original.</string>
     <string name="tips_title">Consejos</string>
@@ -1900,7 +1902,7 @@
     <string name="updater_home_ready">La actualización %1$s está lista</string>
     <string name="updater_home_view">Ver</string>
     <string name="updater_auto_check">Buscar actualizaciones automáticamente</string>
-    <string name="updater_auto_check_body">Una vez al día, al abrirse, PdfCraft pregunta a GitHub si hay una versión más reciente. No se envían archivos ni datos personales.</string>
+    <string name="updater_auto_check_body">Una vez al día, al abrirse, PDF Libre pregunta a GitHub si hay una versión más reciente. No se envían archivos ni datos personales.</string>
     <string name="viewer_menu_note">Nota</string>
     <string name="viewer_menu_highlight">Resaltar</string>
     <string name="viewer_menu_underline">Subrayar</string>
@@ -1990,7 +1992,7 @@
     <string name="backup_retry">Reintentar copia de seguridad</string>
     <string name="backup_turn_off">Desactivar copias de seguridad</string>
     <string name="backup_body">Después de cada guardado, una copia fechada del PDF y sus comentarios va a la carpeta que elijas, junto con tu biblioteca, tus tarjetas y tus cuadernos. El original nunca cambia.</string>
-    <string name="backup_folder_not_writable">PdfCraft no puede escribir en esa carpeta. Elige otra.</string>
+    <string name="backup_folder_not_writable">PDF Libre no puede escribir en esa carpeta. Elige otra.</string>
     <string name="backup_failed">Error en la copia de seguridad. Tu documento está guardado.</string>
     <string name="backup_history">Historial de versiones</string>
     <string name="backup_history_body">Abrir una copia deja este documento como está. Restaurar comentarios agrega aquí los comentarios de esa versión; Deshacer los quita.</string>
@@ -2261,13 +2263,13 @@
     <string name="viewer_reading_toggle">Modo de lectura</string>
     <!-- On device without All files access, and with it (#5) -->
     <string name="home_all_files_title">Permite el acceso a tus archivos</string>
-    <string name="home_all_files_body">Para mostrar todos los PDF de este dispositivo, PdfCraft necesita acceso a todos los archivos.</string>
+    <string name="home_all_files_body">Para mostrar todos los PDF de este dispositivo, PDF Libre necesita acceso a todos los archivos.</string>
     <string name="home_all_files_allow">Permitir en Ajustes</string>
     <string name="home_all_files_show_all">Mostrar todos los PDF de este dispositivo</string>
     <string name="home_all_files_hint_close">Ocultar este consejo</string>
     <string name="home_no_device_pdfs_title">No hay PDF en este dispositivo</string>
     <string name="home_no_device_pdfs_body">Los PDF guardados en este dispositivo aparecerán aquí.</string>
-    <string name="msg_delete_not_allowed">PdfCraft no tiene permiso para eliminar este archivo. Elimínalo desde tu gestor de archivos.</string>
+    <string name="msg_delete_not_allowed">PDF Libre no tiene permiso para eliminar este archivo. Elimínalo desde tu gestor de archivos.</string>
     <plurals name="msg_files_deleted">
         <item quantity="one">%d archivo eliminado</item>
         <item quantity="other">%d archivos eliminados</item>

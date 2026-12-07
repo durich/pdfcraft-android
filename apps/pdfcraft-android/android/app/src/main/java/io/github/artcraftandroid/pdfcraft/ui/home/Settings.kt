@@ -106,6 +106,7 @@ internal fun settingsStack(page: SettingsPage): List<SettingsPage> = when (page)
 
 /** PdfCraft for Android's own repository: its help, its issues and its source. */
 private const val APP_REPO = "https://github.com/durich/pdfcraft-android"
+private const val UPSTREAM_REPO = "https://github.com/storytold/pdfcraft"
 
 @Composable
 fun SettingsScreen(vm: AppViewModel) {
@@ -556,6 +557,8 @@ private fun AboutPage(vm: AppViewModel, open: (SettingsPage) -> Unit) = Group {
     SettingsHeader(stringResource(R.string.home_section_legal))
     SettingsRow(stringResource(R.string.home_licences), { vm.home.showLicences = true }, chevron = true)
     SettingsRow(stringResource(R.string.home_source_code), { leave(APP_REPO) }, trailing = { LinkOut() })
-    SettingsRow(stringResource(R.string.home_engine), { leave("https://github.com/storytold/pdfcraft") }, trailing = { LinkOut() })
+    SettingsRow(stringResource(R.string.home_engine), { leave(UPSTREAM_REPO) }, trailing = { LinkOut() })
+    // PDF Libre is based on PdfCraft: the credit links to the upstream project
+    SettingsRow(stringResource(R.string.home_based_on_notice), { leave(UPSTREAM_REPO) }, trailing = { LinkOut() })
     SettingsNote(stringResource(R.string.home_legal_notice))
 }

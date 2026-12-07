@@ -5,7 +5,7 @@
   Arabic plurals include zero, one, two, few, many and other.
 -->
 <resources>
-    <string name="open_with">فتح باستخدام PdfCraft</string>
+    <string name="open_with">فتح باستخدام PDF Libre</string>
     <string name="common_ok">موافق</string>
     <string name="common_cancel">إلغاء</string>
     <string name="common_done">تم</string>
@@ -101,13 +101,13 @@
     <string name="home_no_starred_body">ميّز ملفًا من قائمته لتجده هنا بسرعة.</string>
     <string name="home_device_files_title">الملفات على جهازك</string>
     <string name="home_device_files_body">اختر مجلدات لعرض ملفات PDF منها، مثل المستندات أو مجلد داخل التنزيلات. ستبقى الملفات التي تفتحها من أي مكان في قائمة الأخيرة.</string>
-    <string name="home_device_files_body_long">اختر مجلدات لعرض ملفات PDF منها، مثل المستندات أو مجلد داخل التنزيلات. لا يسمح Android للتطبيقات بعرض مجلد التنزيلات كاملًا. لا يصل PdfCraft إلا إلى المجلدات التي تختارها، وتبقى الملفات التي تفتحها من أي مكان في قائمة الأخيرة.</string>
+    <string name="home_device_files_body_long">اختر مجلدات لعرض ملفات PDF منها، مثل المستندات أو مجلد داخل التنزيلات. لا يسمح Android للتطبيقات بعرض مجلد التنزيلات كاملًا. لا يصل PDF Libre إلا إلى المجلدات التي تختارها، وتبقى الملفات التي تفتحها من أي مكان في قائمة الأخيرة.</string>
     <string name="home_no_pdfs_title">لا توجد ملفات PDF في مجلداتك</string>
     <string name="home_no_pdfs_body">ستظهر هنا ملفات PDF الموجودة في المجلدات التي أضفتها.</string>
     <string name="home_add_folder">إضافة مجلد</string>
     <!-- On device without All files access, and with it (#5) -->
     <string name="home_all_files_title">اسمح بالوصول إلى ملفاتك</string>
-    <string name="home_all_files_body">ليعرض PdfCraft كل ملفات PDF على هذا الجهاز، يحتاج إلى إذن الوصول إلى كل الملفات.</string>
+    <string name="home_all_files_body">ليعرض PDF Libre كل ملفات PDF على هذا الجهاز، يحتاج إلى إذن الوصول إلى كل الملفات.</string>
     <string name="home_all_files_allow">السماح من الإعدادات</string>
     <string name="home_all_files_show_all">عرض كل ملفات PDF على هذا الجهاز</string>
     <string name="home_all_files_hint_close">إخفاء هذه النصيحة</string>
@@ -177,11 +177,11 @@
     <string name="home_sort_newest">الأحدث تعديلًا</string>
     <string name="home_no_results">لا توجد نتائج</string>
     <string name="home_no_results_body">تحقق من الكتابة أو جرّب اسمًا أقصر.</string>
-    <string name="home_about_app">حول PdfCraft</string>
+    <string name="home_about_app">حول PDF Libre</string>
     <string name="home_help_support">المساعدة والدعم</string>
     <string name="home_help">المساعدة</string>
     <string name="home_report_problem">الإبلاغ عن مشكلة أو طلب ميزة</string>
-    <string name="home_leaving_title">مغادرة PdfCraft</string>
+    <string name="home_leaving_title">مغادرة PDF Libre</string>
     <string name="home_continue">متابعة</string>
     <string name="home_leaving_body">سيُفتح موقع في متصفحك.</string>
     <string name="home_offer_suggestions">اقتراح كلمات استخدمتها سابقًا عند تعبئة النماذج</string>
@@ -194,7 +194,7 @@
     <string name="home_section_keyboard">لوحة المفاتيح</string>
     <string name="home_keyboard_shortcuts">اختصارات لوحة المفاتيح</string>
     <string name="home_keyboard_shortcuts_body">مع توصيل لوحة مفاتيح: تختار المفاتيح P وH وE وL وT وN وS أداة، ويعيدك Esc إلى القراءة، وCtrl+Z للتراجع، وCtrl+F للبحث، وPage Up وPage Down لتقليب الصفحات. يعرض Ctrl+/ كل الاختصارات.</string>
-    <string name="shortcut_group">عارض PdfCraft</string>
+    <string name="shortcut_group">عارض PDF Libre</string>
     <string name="shortcut_pen">القلم</string>
     <string name="shortcut_highlight">تمييز النص</string>
     <string name="shortcut_eraser">الممحاة</string>
@@ -225,7 +225,9 @@
     <string name="home_licences">تراخيص المصادر المفتوحة</string>
     <string name="home_source_code">الشيفرة المصدرية</string>
     <string name="home_engine">محرك PdfCraft</string>
-    <string name="home_legal_notice">يعتمد PdfCraft لنظام Android على محرك PdfCraft المكتوب بلغة Rust، بترخيص MIT أو Apache-2.0. لا يتبع PdfCraft شركة Adobe؛ وAcrobat علامة تجارية لشركة Adobe Inc.</string>
+    <string name="home_legal_notice">يعتمد PDF Libre على محرك PdfCraft المكتوب بلغة Rust، بترخيص MIT أو Apache-2.0. لا يتبع PDF Libre شركة Adobe؛ وAcrobat علامة تجارية لشركة Adobe Inc.</string>
+    <string name="home_based_on">مبني على PdfCraft</string>
+    <string name="home_based_on_notice">PDF Libre مبني على PdfCraft من storytold (بترخيص MIT أو Apache-2.0).</string>
     <string name="tools_compress_action">ضغط</string>
     <string name="tools_compression_level">مستوى الضغط:</string>
     <string name="tools_compress_high">ضغط عالٍ</string>
@@ -399,7 +401,7 @@
     <string name="voice_seek">موضع التشغيل</string>
     <string name="voice_comment_kind">تعليق صوتي</string>
     <string name="voice_mic_title">السماح باستخدام الميكروفون؟</string>
-    <string name="voice_mic_rationale">يحتاج PdfCraft إلى الميكروفون لتسجيل التعليقات الصوتية. يمكنك السماح بذلك من إعدادات التطبيق.</string>
+    <string name="voice_mic_rationale">يحتاج PDF Libre إلى الميكروفون لتسجيل التعليقات الصوتية. يمكنك السماح بذلك من إعدادات التطبيق.</string>
     <string name="voice_open_settings">فتح الإعدادات</string>
     <string name="voice_not_now">ليس الآن</string>
     <string name="pages_title">الصفحات</string>
@@ -465,7 +467,7 @@
     <string name="sign_remove_id_description">إزالة الهوية الرقمية لـ %1$s</string>
     <string name="sign_remove_id_title">إزالة الهوية الرقمية؟</string>
     <string name="sign_remove">إزالة</string>
-    <string name="sign_remove_id_message">ستُزال الهوية الرقمية لـ %1$s من PdfCraft. تحتفظ المستندات الموقّعة مسبقًا بتوقيعاتها.</string>
+    <string name="sign_remove_id_message">ستُزال الهوية الرقمية لـ %1$s من PDF Libre. تحتفظ المستندات الموقّعة مسبقًا بتوقيعاتها.</string>
     <string name="sign_add">إضافة</string>
     <string name="sign_id_password_prompt">أدخل كلمة المرور التي تحمي %1$s.</string>
     <string name="sign_create_about">الهوية الرقمية المنشأة هنا موقّعة ذاتيًا: يكشف المستند الموقّع بها أي تغيير بعد التوقيع، لكن لا توجد جهة مستقلة تثبت هويتك. لإثبات الهوية، استخدم ملف هوية تصدره مؤسسة أو جهة تصديق.</string>
@@ -478,7 +480,7 @@
     <string name="sign_password_again">أعد كتابة كلمة المرور</string>
     <string name="sign_password_short">تحتاج كلمة المرور إلى 8 أحرف على الأقل.</string>
     <string name="sign_password_mismatch">كلمتا المرور غير متطابقتين.</string>
-    <string name="sign_password_note">لا يحتفظ PdfCraft بكلمة المرور ولا يمكنه استعادتها؛ أدخلها عند كل توقيع.</string>
+    <string name="sign_password_note">لا يحتفظ PDF Libre بكلمة المرور ولا يمكنه استعادتها؛ أدخلها عند كل توقيع.</string>
     <string name="sign_add_your_signature">إضافة توقيعك</string>
     <string name="sign_signatures">التوقيعات</string>
     <string name="sign_none">لا توجد توقيعات في هذا المستند.</string>
@@ -826,14 +828,14 @@
     <string name="forms_reset">إعادة ضبط</string>
     <string name="forms_previous_field">الحقل السابق</string>
     <string name="forms_next_field">الحقل التالي</string>
-    <string name="msg_engine_not_started">تعذّر بدء PdfCraft.</string>
+    <string name="msg_engine_not_started">تعذّر بدء PDF Libre.</string>
     <string name="msg_file_moved">نُقل هذا الملف أو حُذف.</string>
-    <string name="msg_opened_own_copy">هذه نسخة PdfCraft المحفوظة. لا يمكن الوصول إلى الملف الأصلي.</string>
-    <string name="viewer_read_only_notice">لا يمكن حفظ التغييرات في الملف الأصلي. ستبقى في PdfCraft إلى أن تحفظ نسخة.</string>
-    <string name="viewer_only_in_app_notice">هذا الملف ليس في ملفاتك. وصل من تطبيق آخر، لذلك يحتفظ به PdfCraft في الملفات الأخيرة لفترة فقط.</string>
+    <string name="msg_opened_own_copy">هذه نسخة PDF Libre المحفوظة. لا يمكن الوصول إلى الملف الأصلي.</string>
+    <string name="viewer_read_only_notice">لا يمكن حفظ التغييرات في الملف الأصلي. ستبقى في PDF Libre إلى أن تحفظ نسخة.</string>
+    <string name="viewer_only_in_app_notice">هذا الملف ليس في ملفاتك. وصل من تطبيق آخر، لذلك يحتفظ به PDF Libre في الملفات الأخيرة لفترة فقط.</string>
     <string name="common_save_downloads">حفظ في التنزيلات</string>
     <string name="msg_saved_downloads_continues">تم الحفظ باسم %1$s في التنزيلات. أنت تعمل الآن في هذا الملف.</string>
-    <string name="msg_file_access_lost">تعذّر على PdfCraft فتح هذا الملف. افتحه مجددًا من التطبيق الموجود فيه أو باستخدام «فتح ملف».</string>
+    <string name="msg_file_access_lost">تعذّر على PDF Libre فتح هذا الملف. افتحه مجددًا من التطبيق الموجود فيه أو باستخدام «فتح ملف».</string>
     <string name="msg_undone">تم التراجع عن %1$s</string>
     <string name="msg_redone">تمت إعادة %1$s</string>
     <string name="msg_ink_kept">تم الاحتفاظ بالحبر الذي لم يُحفظ. افتح الرسم واضغط تم لحفظه مرة أخرى.</string>
@@ -871,7 +873,7 @@
     <string name="msg_sign_read_only">لا يمكن تعديل هذا المستند، لذلك لا يمكن توقيعه.</string>
     <string name="msg_id_cannot_sign">لا يمكن لهذه الهوية الرقمية توقيع المستندات. %1$s</string>
     <string name="msg_id_added">أُضيفت الهوية الرقمية الخاصة بـ %1$s</string>
-    <string name="msg_id_unusable">لا يستطيع PdfCraft استخدام هذا الملف كهوية رقمية: %1$s</string>
+    <string name="msg_id_unusable">لا يستطيع PDF Libre استخدام هذا الملف كهوية رقمية: %1$s</string>
     <string name="msg_busy_creating_id">جارٍ إنشاء هويتك الرقمية…</string>
     <string name="msg_id_created">أُنشئت الهوية الرقمية</string>
     <string name="msg_busy_signing">جارٍ التوقيع…</string>
@@ -898,7 +900,7 @@
     <string name="msg_picture_unreadable">تعذّرت قراءة الصورة.</string>
     <string name="msg_gif_not_supported">لا يمكن إضافة صور GIF.</string>
     <string name="msg_form_cleared">تم مسح النموذج</string>
-    <string name="msg_button_submit">يرسل هذا الزر النموذج عبر الإنترنت، ولا يدعم PdfCraft ذلك.</string>
+    <string name="msg_button_submit">يرسل هذا الزر النموذج عبر الإنترنت، ولا يدعم PDF Libre ذلك.</string>
     <string name="msg_suggestions_cleared">تم مسح الاقتراحات</string>
     <string name="msg_that_file_unreadable">تعذّرت قراءة ذلك الملف.</string>
     <string name="msg_named_file_unreadable">تعذّرت قراءة %1$s.</string>
@@ -935,7 +937,7 @@
     <string name="msg_duplicated">أُنشئت نسخة باسم %1$s في التنزيلات</string>
     <string name="msg_delete_failed">تعذّر حذف الملف.</string>
     <string name="msg_file_deleted">تم حذف %1$s</string>
-    <string name="msg_delete_not_allowed">لا يُسمح لـ PdfCraft بحذف هذا الملف. احذفه من مدير الملفات.</string>
+    <string name="msg_delete_not_allowed">لا يُسمح لـ PDF Libre بحذف هذا الملف. احذفه من مدير الملفات.</string>
     <plurals name="msg_files_deleted">
         <item quantity="zero">لم يُحذف أي ملف</item>
         <item quantity="one">تم حذف ملف واحد</item>
@@ -970,7 +972,7 @@
     <string name="toolbar_stylus_only">القلم فقط (الإصبع للتمرير)</string>
     <string name="updater_download_browser">نزّل من المتصفح بدلًا من ذلك</string>
     <string name="updater_browser_open_error">تعذّر فتح رابط التنزيل الرسمي على GitHub في المتصفح.</string>
-    <string name="updater_browser_notice">إذا فشل التنزيل في PdfCraft، جرّب الرابط الرسمي في المتصفح. يجب تثبيت ما يُنزَّل من المتصفح يدويًا، ولا يستطيع PdfCraft التحقق منه.</string>
+    <string name="updater_browser_notice">إذا فشل التنزيل في PDF Libre، جرّب الرابط الرسمي في المتصفح. يجب تثبيت ما يُنزَّل من المتصفح يدويًا، ولا يستطيع PDF Libre التحقق منه.</string>
     <string name="toolbar_squiggly">خط متعرج</string>
     <string name="viewer_hint_squiggly">اسحب على النص لتسطيره بخط متموج</string>
     <string name="toolbar_color_squiggly">لون الخط المتعرج</string>
@@ -987,11 +989,11 @@
     <string name="ink_lasso_recolor">طبّق لون القلم</string>
     <string name="ink_lasso_not_turned">تُغيَّر أحجام المستطيلات والأشكال البيضاوية ومربعات النص والأختام ولا تُدار.</string>
     <string name="toolbar_ink_lasso">التحديد الحر: حدد الحبر والأشكال لنقلها أو تلوينها أو حذفها</string>
-    <string name="attachment_install_refused">%1$s حزمة تطبيق. لا يفتح PdfCraft التطبيقات المرفقة بملفات PDF.</string>
-    <string name="discard_kept_recovery">يبدو أن الملف الأصلي تالف، لذا احتفظ PdfCraft بنسختك المعدّلة. افتح الملف مرة أخرى لحفظ نسخة.</string>
-    <string name="files_error_write_unverified">حفظ PdfCraft تعديلاتك، لكن التطبيق الذي يحتفظ بهذا الملف لم يخزّنها كاملة. تعديلاتك محفوظة في PdfCraft؛ حاول الحفظ مرة أخرى أو احفظ نسخة.</string>
-    <string name="msg_copy_request_lost">أُغلق PdfCraft أثناء اختيارك مكان حفظ النسخة، فلم يُحفظ شيء. حُذف الملف الفارغ الذي تُرك هناك.</string>
-    <string name="msg_copy_request_lost_kept">أُغلق PdfCraft أثناء اختيارك مكان حفظ النسخة، فلم يُحفظ شيء. تحقّق من وجود ملف فارغ في ذلك المكان.</string>
+    <string name="attachment_install_refused">%1$s حزمة تطبيق. لا يفتح PDF Libre التطبيقات المرفقة بملفات PDF.</string>
+    <string name="discard_kept_recovery">يبدو أن الملف الأصلي تالف، لذا احتفظ PDF Libre بنسختك المعدّلة. افتح الملف مرة أخرى لحفظ نسخة.</string>
+    <string name="files_error_write_unverified">حفظ PDF Libre تعديلاتك، لكن التطبيق الذي يحتفظ بهذا الملف لم يخزّنها كاملة. تعديلاتك محفوظة في PDF Libre؛ حاول الحفظ مرة أخرى أو احفظ نسخة.</string>
+    <string name="msg_copy_request_lost">أُغلق PDF Libre أثناء اختيارك مكان حفظ النسخة، فلم يُحفظ شيء. حُذف الملف الفارغ الذي تُرك هناك.</string>
+    <string name="msg_copy_request_lost_kept">أُغلق PDF Libre أثناء اختيارك مكان حفظ النسخة، فلم يُحفظ شيء. تحقّق من وجود ملف فارغ في ذلك المكان.</string>
     <string name="home_section_diagnostics">التشخيص</string>
     <string name="home_record_diagnostics">تسجيل سجل التشخيص</string>
     <string name="home_record_diagnostics_body">يحفظ سجلًا مفصلًا لفتح الملفات ورسمها وتأخر القلم والحفظ والمسح الضوئي والذاكرة والأخطاء، حتى يمكن فحص أي مشكلة من هاتفك. أسماء الأحداث والأوقات والأعداد والأحجام فقط، دون أسماء الملفات أو مساراتها أو محتواها. إيقافه يحذفه.</string>
@@ -1025,7 +1027,7 @@
     <string name="sheet_import_embedded_bookmarks_unreadable">تعذّرت قراءة ملف الإشارات المرجعية المحدد.</string>
     <string name="sheet_import_embedded_bookmarks_done">أُضيفت إشارات PDF المرجعية. يمكن التراجع عن هذا التغيير.</string>
     <string name="sheet_import_embedded_bookmarks_unmapped">%1$d من وجهات الإشارات المرجعية المستوردة لا تقابل أي صفحة في ملف PDF هذا.</string>
-    <string name="sheet_import_embedded_bookmarks_truncated">جاء هذا الملف من إشارات مرجعية متداخلة أعمق مما يقرؤه PdfCraft. قد تكون بعض الفروع ناقصة.</string>
+    <string name="sheet_import_embedded_bookmarks_truncated">جاء هذا الملف من إشارات مرجعية متداخلة أعمق مما يقرؤه PDF Libre. قد تكون بعض الفروع ناقصة.</string>
     <string name="sheet_copy_embedded_bookmarks_busy">جارٍ نسخ إشارات PDF المرجعية المضمّنة…</string>
     <string name="sheet_copy_embedded_bookmarks_unavailable">لا يمكن إضافة إشارات مرجعية إلى ملف PDF مغلق أو موقّع أو للقراءة فقط. استخدم نسخة قابلة للتعديل بدلًا من ذلك.</string>
     <string name="sheet_copy_embedded_bookmarks_same_source">اختر ملف PDF مختلفًا كمصدر.</string>
@@ -1292,17 +1294,17 @@
     <string name="updater_progress">%1$d%% · %2$s / %3$s ميغابايت</string>
     <string name="updater_download_verified">اكتمل التنزيل وتم التحقق منه. أكّد التثبيت أدناه.</string>
     <string name="updater_paused">توقّف التنزيل مؤقتًا. تم الاحتفاظ بتقدّمك.</string>
-    <string name="updater_paused_background">توقف التنزيل مؤقتًا أثناء وجود PdfCraft في الخلفية. سيكمل عند عودتك.</string>
+    <string name="updater_paused_background">توقف التنزيل مؤقتًا أثناء وجود PDF Libre في الخلفية. سيكمل عند عودتك.</string>
     <string name="updater_interrupted">انقطع التنزيل. انقر على استئناف لإعادة المحاولة.</string>
     <string name="updater_resume">استئناف التنزيل</string>
     <string name="updater_download">نزّل التحديث</string>
     <string name="updater_pause">إيقاف مؤقت</string>
     <string name="updater_apk_ready">تم تنزيل التحديث والتحقق منه</string>
     <string name="updater_confirm_install">أكّد التثبيت في أداة التثبيت في Android.</string>
-    <string name="updater_allow_install">اسمح لـ PdfCraft بتثبيت التحديثات من الإعدادات، ثم انقر على تثبيت مرة أخرى.</string>
+    <string name="updater_allow_install">اسمح لـ PDF Libre بتثبيت التحديثات من الإعدادات، ثم انقر على تثبيت مرة أخرى.</string>
     <string name="updater_installer_error">تعذّر على Android فتح أداة التثبيت.</string>
     <string name="updater_install">ثبّت التحديث</string>
-    <string name="updater_install_notice">يطلب التثبيت موافقتك دائمًا. يتحقق PdfCraft أولًا من أن التحديث موقّع من PdfCraft ومطابق للإصدار المنشور.</string>
+    <string name="updater_install_notice">يطلب التثبيت موافقتك دائمًا. يتحقق PDF Libre أولًا من أن التحديث موقّع من PDF Libre ومطابق للإصدار المنشور.</string>
     <string name="ink_width_value">%1$.1f نقطة</string>
     <string name="ink_style_ballpoint">قلم جاف</string>
     <string name="ink_style_fountain">قلم حبر</string>
@@ -1400,12 +1402,12 @@
     <string name="notebook_template_saved">تم حفظ القالب %1$s</string>
     <string name="updater_err_checksum">التحديث الذي نُزّل لا يطابق الإصدار المنشور، لذلك لم يُثبَّت. جرّب التنزيل مرة أخرى.</string>
     <string name="updater_err_invalid_apk">الملف الذي تم تنزيله ليس تطبيق Android صالحًا وموقّعًا.</string>
-    <string name="updater_err_wrong_build">الملف الذي نُزّل ليس تحديث PdfCraft المتوقع.</string>
-    <string name="updater_err_certificate">التحديث الذي نُزّل غير موقّع من PdfCraft، لذلك لا يمكنه استبدال التطبيق المثبّت.</string>
+    <string name="updater_err_wrong_build">الملف الذي نُزّل ليس تحديث PDF Libre المتوقع.</string>
+    <string name="updater_err_certificate">التحديث الذي نُزّل غير موقّع من PDF Libre، لذلك لا يمكنه استبدال التطبيق المثبّت.</string>
     <string name="updater_err_android_version">يتطلب هذا التحديث إصدارًا أحدث من Android.</string>
     <string name="updater_err_abi">هذا التحديث غير مخصص لمعالج جهازك.</string>
     <string name="updater_err_storage">تعذّر حفظ التحديث على هذا الجهاز. وفّر بعض المساحة وحاول مرة أخرى.</string>
-    <string name="updater_err_untrusted">رابط التحديث ليس من إصدارات GitHub الرسمية لـ PdfCraft، لذلك تم رفضه.</string>
+    <string name="updater_err_untrusted">رابط التحديث ليس من إصدارات GitHub الرسمية لـ PDF Libre، لذلك تم رفضه.</string>
     <string name="updater_err_server">أرسل خادم التنزيل ردًا غير متوقع. حاول لاحقًا أو نزّل من المتصفح.</string>
     <!-- Comments list: search, filters, review, sharing and import (#196, #169, #158) -->
     <string name="comments_more">خيارات التعليقات</string>
@@ -1750,7 +1752,7 @@
     <string name="save_state_saved">تم الحفظ</string>
     <string name="save_state_saving">جارٍ الحفظ…</string>
     <string name="save_state_unsaved">تغييرات غير محفوظة</string>
-    <string name="save_state_kept">محفوظة في PdfCraft</string>
+    <string name="save_state_kept">محفوظة في PDF Libre</string>
     <string name="msg_copy_continues">تم الحفظ باسم %1$s. أنت تعمل الآن في النسخة؛ الأصل كما فتحته.</string>
     <string name="msg_copy_continues_saved_before">تم الحفظ باسم %1$s. أنت تعمل الآن في النسخة. التغييرات المحفوظة قبل ذلك موجودة بالفعل في الأصل.</string>
     <string name="tips_title">نصائح</string>
@@ -1768,7 +1770,7 @@
     <string name="updater_home_ready">التحديث %1$s جاهز</string>
     <string name="updater_home_view">عرض</string>
     <string name="updater_auto_check">ابحث عن التحديثات تلقائيًا</string>
-    <string name="updater_auto_check_body">مرة يوميًا عند فتح PdfCraft، يسأل GitHub إن كان هناك إصدار أحدث. لا تُرسَل أي ملفات أو بيانات شخصية.</string>
+    <string name="updater_auto_check_body">مرة يوميًا عند فتح PDF Libre، يسأل GitHub إن كان هناك إصدار أحدث. لا تُرسَل أي ملفات أو بيانات شخصية.</string>
     <!-- Selection menu labels, markup follow-up bar, replace/insert text (#197, #170) -->
     <string name="viewer_menu_note">ملاحظة</string>
     <string name="viewer_menu_highlight">تظليل</string>
@@ -1868,7 +1870,7 @@
     <string name="backup_retry">إعادة محاولة النسخ</string>
     <string name="backup_turn_off">إيقاف النسخ الاحتياطي</string>
     <string name="backup_body">بعد كل حفظ، تذهب نسخة مؤرّخة من ملف PDF وتعليقاته (XFDF) إلى المجلد الذي تختاره، داخل مجلد باسم المستند، وتُحذف النسخ الأقدم. وتُحفظ هناك أيضًا مكتبتك وبطاقاتك ودفاترك. لا يتغير الملف الأصلي أبدًا.</string>
-    <string name="backup_folder_not_writable">لا يمكن لـ PdfCraft الكتابة في هذا المجلد. اختر مجلدًا آخر.</string>
+    <string name="backup_folder_not_writable">لا يمكن لـ PDF Libre الكتابة في هذا المجلد. اختر مجلدًا آخر.</string>
     <string name="backup_failed">فشل النسخ الاحتياطي. مستندك محفوظ.</string>
     <string name="backup_history">سجلّ النسخ</string>
     <string name="backup_history_body">«فتح نسخة» يترك هذا المستند كما هو. «استعادة التعليقات» يضيف تعليقات تلك النسخة هنا، ويمكنك التراجع عنها.</string>
@@ -2037,7 +2039,7 @@
     <string name="lecture_back_10">رجوع 10 ثوانٍ</string>
     <string name="lecture_forward_10">تقديم 10 ثوانٍ</string>
     <string name="lecture_close_player">إغلاق مشغّل المحاضرة</string>
-    <string name="lecture_body">أثناء التسجيل، كل تعليق تكتبه يتذكّر وقته. شغّل التسجيل واضغط على تعليق لتسمع ما قيل وأنت تكتبه. تبقى التسجيلات على هذا الجهاز داخل PdfCraft.</string>
+    <string name="lecture_body">أثناء التسجيل، كل تعليق تكتبه يتذكّر وقته. شغّل التسجيل واضغط على تعليق لتسمع ما قيل وأنت تكتبه. تبقى التسجيلات على هذا الجهاز داخل PDF Libre.</string>
     <string name="lecture_delete_title">حذف هذا التسجيل؟</string>
     <string name="lecture_needs_saved">احفظ هذا المستند أولًا لتسجّل بجانبه</string>
     <string name="lecture_cannot_record">تعذّر إجراء التسجيل</string>

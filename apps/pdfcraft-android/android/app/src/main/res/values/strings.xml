@@ -16,8 +16,8 @@
   Engine words (MiB, JSON, native, engine, APK) stay out of what users read, except About.
 -->
 <resources>
-    <string name="app_name" translatable="false">PdfCraft Custom</string>
-    <string name="open_with">Open in PdfCraft</string>
+    <string name="app_name" translatable="false">PDF Libre</string>
+    <string name="open_with">Open in PDF Libre</string>
 
     <!-- Shared: buttons and words used on many screens -->
     <string name="common_ok">OK</string>
@@ -128,13 +128,13 @@
     <string name="home_device_files_title">Files on your device</string>
     <string name="home_device_files_body">Choose folders to list PDFs from, such as Documents or a folder inside Download. Files you open from anywhere stay in Recent.</string>
     <!-- On this device, before any folder is added: the longer explanation -->
-    <string name="home_device_files_body_long">Choose folders to list PDFs from, such as Documents. PdfCraft sees only the folders you choose; files you open from anywhere stay in Recent.</string>
+    <string name="home_device_files_body_long">Choose folders to list PDFs from, such as Documents. PDF Libre sees only the folders you choose; files you open from anywhere stay in Recent.</string>
     <string name="home_no_pdfs_title">No PDFs in your folders</string>
     <string name="home_no_pdfs_body">PDFs in the folders you added will appear here.</string>
     <string name="home_add_folder">Add a folder</string>
     <!-- On device without All files access, and with it (#5) -->
     <string name="home_all_files_title">Allow access to your files</string>
-    <string name="home_all_files_body">To list every PDF on this device, PdfCraft needs All files access.</string>
+    <string name="home_all_files_body">To list every PDF on this device, PDF Libre needs All files access.</string>
     <string name="home_all_files_allow">Allow in Settings</string>
     <string name="home_all_files_show_all">Show all PDFs on this device</string>
     <string name="home_all_files_hint_close">Hide this tip</string>
@@ -226,11 +226,11 @@
     <string name="home_no_results_body">Check the spelling, or try a shorter name.</string>
 
     <!-- Settings -->
-    <string name="home_about_app">About PdfCraft</string>
+    <string name="home_about_app">About PDF Libre</string>
     <string name="home_help_support">Help &amp; support</string>
     <string name="home_help">Help</string>
     <string name="home_report_problem">Report a problem or request a feature</string>
-    <string name="home_leaving_title">Leaving PdfCraft</string>
+    <string name="home_leaving_title">Leaving PDF Libre</string>
     <string name="home_continue">Continue</string>
     <string name="home_leaving_body">This opens a web page in your browser.</string>
 
@@ -247,7 +247,7 @@
     <string name="home_keyboard_shortcuts">Keyboard shortcuts</string>
     <!-- N, P, Page Down, Page Up, Ctrl+P, Ctrl, + and − are keys on the keyboard -->
     <string name="home_keyboard_shortcuts_body">With a keyboard: letters pick a tool, Esc goes back to reading, Ctrl+Z undoes, Ctrl+F finds, Page Up and Down turn pages. Ctrl+/ lists them all.</string>
-    <string name="shortcut_group">PdfCraft viewer</string>
+    <string name="shortcut_group">PDF Libre viewer</string>
     <string name="shortcut_pen">Pen</string>
     <string name="shortcut_highlight">Highlight text</string>
     <string name="shortcut_eraser">Eraser</string>
@@ -289,7 +289,9 @@
     <string name="home_source_code">Source code</string>
     <string name="home_engine">PdfCraft engine</string>
     <!-- Keep the licence names (MIT, Apache-2.0) and the trademark notice -->
-    <string name="home_legal_notice">PdfCraft for Android is built on PdfCraft\'s Rust engine. MIT OR Apache-2.0. PdfCraft is not affiliated with Adobe; Acrobat is a trademark of Adobe Inc.</string>
+    <string name="home_legal_notice">PDF Libre is built on PdfCraft\'s Rust engine. MIT OR Apache-2.0. PDF Libre is not affiliated with Adobe; Acrobat is a trademark of Adobe Inc.</string>
+    <string name="home_based_on">based on PdfCraft</string>
+    <string name="home_based_on_notice">PDF Libre is based on PdfCraft by storytold (MIT or Apache-2.0).</string>
 
     <!-- Tool screens: Compress PDF -->
     <string name="tools_compress_action">Compress</string>
@@ -560,7 +562,7 @@
 
     <!-- Voice comments: the microphone was refused before -->
     <string name="voice_mic_title">Use the microphone?</string>
-    <string name="voice_mic_rationale">PdfCraft needs the microphone to record voice comments. You can allow it in the app\'s settings.</string>
+    <string name="voice_mic_rationale">PDF Libre needs the microphone to record voice comments. You can allow it in the app\'s settings.</string>
     <string name="voice_open_settings">Open settings</string>
     <string name="voice_not_now">Not now</string>
 
@@ -691,7 +693,7 @@
     <string name="sign_remove_id_title">Remove digital ID?</string>
     <string name="sign_remove">Remove</string>
     <!-- Translator note: %1$s is the person's name on the digital ID -->
-    <string name="sign_remove_id_message">%1$s\'s digital ID is removed from PdfCraft. Documents already signed with it keep their signatures.</string>
+    <string name="sign_remove_id_message">%1$s\'s digital ID is removed from PDF Libre. Documents already signed with it keep their signatures.</string>
 
     <!-- Digital signatures: the password of a digital ID file being added -->
     <string name="sign_add">Add</string>
@@ -710,7 +712,7 @@
     <string name="sign_password_again">The password again</string>
     <string name="sign_password_short">The password needs at least 8 characters.</string>
     <string name="sign_password_mismatch">The passwords don\'t match.</string>
-    <string name="sign_password_note">PdfCraft doesn\'t keep the password and can\'t recover it: you type it each time you sign.</string>
+    <string name="sign_password_note">PDF Libre doesn\'t keep the password and can\'t recover it: you type it each time you sign.</string>
 
     <!-- Digital signatures: tapping an empty signature field -->
     <string name="sign_add_your_signature">Add your signature</string>
@@ -976,7 +978,7 @@
     <string name="sheet_import_embedded_bookmarks_done">PDF bookmarks added. This change can be undone.</string>
     <!-- %1$d is the number of bookmarks with page destinations outside the target PDF. -->
     <string name="sheet_import_embedded_bookmarks_unmapped">%1$d imported bookmark destinations do not map to a page in this PDF.</string>
-    <string name="sheet_import_embedded_bookmarks_truncated">This file came from bookmarks nested more deeply than PdfCraft reads. Some branches may be missing.</string>
+    <string name="sheet_import_embedded_bookmarks_truncated">This file came from bookmarks nested more deeply than PDF Libre reads. Some branches may be missing.</string>
     <string name="sheet_copy_embedded_bookmarks_busy">Copying embedded PDF bookmarks…</string>
     <string name="sheet_copy_embedded_bookmarks_unavailable">Cannot add bookmarks to a closed, signed, or read-only PDF. Use an editable copy instead.</string>
     <string name="sheet_copy_embedded_bookmarks_same_source">Choose a different PDF as the source.</string>
@@ -1293,15 +1295,15 @@
     <!-- Messages: notices at the bottom of the screen, progress, errors -->
     <!-- ================================================================== -->
     <!-- Messages: opening documents -->
-    <string name="msg_engine_not_started">PdfCraft couldn\'t start.</string>
+    <string name="msg_engine_not_started">PDF Libre couldn\'t start.</string>
     <string name="msg_file_moved">This file has been moved or deleted.</string>
-    <string name="msg_opened_own_copy">This is PdfCraft\'s saved copy. The original can\'t be reached.</string>
-    <string name="viewer_read_only_notice">Changes can\'t be saved to the original. They\'re kept in PdfCraft until you save a copy.</string>
-    <string name="viewer_only_in_app_notice">This file isn\'t in your files. It came from another app, so PdfCraft keeps it only among your recent files for a while.</string>
+    <string name="msg_opened_own_copy">This is PDF Libre\'s saved copy. The original can\'t be reached.</string>
+    <string name="viewer_read_only_notice">Changes can\'t be saved to the original. They\'re kept in PDF Libre until you save a copy.</string>
+    <string name="viewer_only_in_app_notice">This file isn\'t in your files. It came from another app, so PDF Libre keeps it only among your recent files for a while.</string>
     <string name="common_save_downloads">Save to Downloads</string>
     <string name="msg_saved_downloads_continues">Saved as %1$s in Downloads. You\'re now working in that file.</string>
     <!-- "Open file" is the name of the button on Home that picks a file. -->
-    <string name="msg_file_access_lost">PdfCraft can\'t open this file any more. Open it again from the app it\'s in, or with Open file.</string>
+    <string name="msg_file_access_lost">PDF Libre can\'t open this file any more. Open it again from the app it\'s in, or with Open file.</string>
 
     <!-- Messages: undo and redo. %1$s is the name of the edit, as the engine gives it (for example "Add comment"). -->
     <string name="msg_undone">%1$s undone</string>
@@ -1371,7 +1373,7 @@
     <!-- %1$s is the name of the person the digital ID belongs to. -->
     <string name="msg_id_added">Added %1$s\'s digital ID</string>
     <!-- %1$s is the reason the file was refused. -->
-    <string name="msg_id_unusable">PdfCraft can\'t use this file as a digital ID: %1$s</string>
+    <string name="msg_id_unusable">PDF Libre can\'t use this file as a digital ID: %1$s</string>
     <string name="msg_busy_creating_id">Creating your digital ID…</string>
     <string name="msg_id_created">Digital ID created</string>
     <string name="msg_busy_signing">Signing…</string>
@@ -1403,7 +1405,7 @@
 
     <!-- Messages: forms -->
     <string name="msg_form_cleared">Form cleared</string>
-    <string name="msg_button_submit">This button sends the form online, which PdfCraft doesn\'t do.</string>
+    <string name="msg_button_submit">This button sends the form online, which PDF Libre doesn\'t do.</string>
     <!-- Words remembered from form fields, offered while typing. -->
     <string name="msg_suggestions_cleared">Suggestions cleared</string>
 
@@ -1470,7 +1472,7 @@
     <string name="msg_duplicated">Duplicated as %1$s in Downloads</string>
     <string name="msg_delete_failed">The file couldn\'t be deleted.</string>
     <string name="msg_file_deleted">%1$s deleted</string>
-    <string name="msg_delete_not_allowed">PdfCraft isn\'t allowed to delete this file. Delete it in your file manager.</string>
+    <string name="msg_delete_not_allowed">PDF Libre isn\'t allowed to delete this file. Delete it in your file manager.</string>
     <plurals name="msg_files_deleted">
         <item quantity="one">%d file deleted</item>
         <item quantity="other">%d files deleted</item>
@@ -1805,20 +1807,20 @@
     <string name="updater_progress">%1$d%% · %2$s / %3$s MB</string>
     <string name="updater_download_verified">Download complete and verified. Confirm installation below.</string>
     <string name="updater_paused">Download paused. Your progress was kept.</string>
-    <string name="updater_paused_background">Download paused while PdfCraft was in the background. It continues when you come back.</string>
+    <string name="updater_paused_background">Download paused while PDF Libre was in the background. It continues when you come back.</string>
     <string name="updater_interrupted">Download interrupted. Tap Resume to retry.</string>
     <string name="updater_resume">Resume download</string>
     <string name="updater_download">Download update</string>
     <string name="updater_download_browser">Download in the browser instead</string>
     <string name="updater_browser_open_error">Could not open the official GitHub download in your browser.</string>
-    <string name="updater_browser_notice">If the download in PdfCraft fails, try the official link in your browser. A browser download must be installed by hand, and PdfCraft can\'t check it.</string>
+    <string name="updater_browser_notice">If the download in PDF Libre fails, try the official link in your browser. A browser download must be installed by hand, and PDF Libre can\'t check it.</string>
     <string name="updater_pause">Pause</string>
     <string name="updater_apk_ready">Update downloaded and checked</string>
     <string name="updater_confirm_install">Confirm installation in Android\'s installer.</string>
-    <string name="updater_allow_install">Allow PdfCraft to install updates in Settings, then tap Install again.</string>
+    <string name="updater_allow_install">Allow PDF Libre to install updates in Settings, then tap Install again.</string>
     <string name="updater_installer_error">Android couldn\'t open the installer.</string>
     <string name="updater_install">Install update</string>
-    <string name="updater_install_notice">Installing always asks for your approval. PdfCraft first checks that the update is signed by PdfCraft and matches the published release.</string>
+    <string name="updater_install_notice">Installing always asks for your approval. PDF Libre first checks that the update is signed by PDF Libre and matches the published release.</string>
     <!-- Translator note: Pen styles: saved looks for the pen, such as color and width. -->
     <string name="ink_width_value">%1$.1f pt</string>
     <string name="ink_style_ballpoint">Ballpoint</string>
@@ -1873,11 +1875,11 @@
     <string name="viewer_hint_callout">Tap what the callout points at</string>
     <string name="ink_lasso_recolor">Apply pen color</string>
     <string name="ink_lasso_not_turned">Rectangles, ovals, text boxes and stamps are resized, not turned.</string>
-    <string name="attachment_install_refused">%1$s is an app package. PdfCraft does not open apps attached to PDFs.</string>
-    <string name="discard_kept_recovery">The original file looks damaged, so PdfCraft kept your edited copy. Open the file again to save a copy.</string>
-    <string name="files_error_write_unverified">PdfCraft saved your changes, but the app that holds this file didn\'t store them completely. Your changes are kept in PdfCraft; try saving again or save a copy.</string>
-    <string name="msg_copy_request_lost">PdfCraft was closed while you chose where to save the copy, so nothing was saved. The empty file it left there was removed.</string>
-    <string name="msg_copy_request_lost_kept">PdfCraft was closed while you chose where to save the copy, so nothing was saved. Check that location for an empty file.</string>
+    <string name="attachment_install_refused">%1$s is an app package. PDF Libre does not open apps attached to PDFs.</string>
+    <string name="discard_kept_recovery">The original file looks damaged, so PDF Libre kept your edited copy. Open the file again to save a copy.</string>
+    <string name="files_error_write_unverified">PDF Libre saved your changes, but the app that holds this file didn\'t store them completely. Your changes are kept here; try saving again or save a copy.</string>
+    <string name="msg_copy_request_lost">PDF Libre was closed while you chose where to save the copy, so nothing was saved. The empty file it left there was removed.</string>
+    <string name="msg_copy_request_lost_kept">PDF Libre was closed while you chose where to save the copy, so nothing was saved. Check that location for an empty file.</string>
     <string name="home_section_diagnostics">Diagnostics</string>
     <!-- Translator note: Diagnostics: an on-device log the user can export to report problems. It never contains file names, paths or contents. -->
     <string name="home_record_diagnostics">Record diagnostics log</string>
@@ -1959,12 +1961,12 @@
     <!-- Translator note: App update errors: why a downloaded update was not installed. The app never installs a file it cannot verify. -->
     <string name="updater_err_checksum">The downloaded update doesn\'t match the published release, so it wasn\'t installed. Try downloading again.</string>
     <string name="updater_err_invalid_apk">The downloaded file isn\'t a valid signed Android app.</string>
-    <string name="updater_err_wrong_build">The downloaded file isn\'t the expected PdfCraft update.</string>
-    <string name="updater_err_certificate">The downloaded update isn\'t signed by PdfCraft, so it can\'t replace the installed app.</string>
+    <string name="updater_err_wrong_build">The downloaded file isn\'t the expected PDF Libre update.</string>
+    <string name="updater_err_certificate">The downloaded update isn\'t signed by PDF Libre, so it can\'t replace the installed app.</string>
     <string name="updater_err_android_version">This update needs a newer Android version.</string>
     <string name="updater_err_abi">This update isn\'t built for this device\'s processor.</string>
     <string name="updater_err_storage">The update couldn\'t be saved on this device. Free up some space and try again.</string>
-    <string name="updater_err_untrusted">The update link isn\'t from PdfCraft\'s official GitHub Releases, so it was refused.</string>
+    <string name="updater_err_untrusted">The update link isn\'t from PDF Libre\'s official GitHub Releases, so it was refused.</string>
     <string name="updater_err_server">The download server sent an unexpected response. Try again later or download in the browser.</string>
     <!-- Comments list: search, filters, review, sharing and import (#196, #169, #158) -->
     <string name="comments_more">More comment options</string>
@@ -2291,7 +2293,7 @@
     <string name="focus_pause">Pause</string>
     <string name="focus_resume">Resume</string>
     <string name="focus_stop">Stop</string>
-    <string name="focus_hint">Focus and break alternate until you stop. The notification counts down when PdfCraft is in the background.</string>
+    <string name="focus_hint">Focus and break alternate until you stop. The notification counts down when PDF Libre is in the background.</string>
     <string name="focus_break_started">Time for a break</string>
     <string name="focus_work_started">Back to focus</string>
     <!-- Translator note: Study statistics: how much the user has studied, read and reviewed. -->
@@ -2396,7 +2398,7 @@
     <string name="save_state_saved">Saved</string>
     <string name="save_state_saving">Saving…</string>
     <string name="save_state_unsaved">Unsaved changes</string>
-    <string name="save_state_kept">Kept in PdfCraft</string>
+    <string name="save_state_kept">Kept in PDF Libre</string>
     <string name="msg_copy_continues">Saved as %1$s. You\'re now working in the copy; the original is as you opened it.</string>
     <string name="msg_copy_continues_saved_before">Saved as %1$s. You\'re now working in the copy. Changes saved before this were already in the original.</string>
     <!-- Translator note: First-run tips: short hints shown once after install. Keep each under two lines. -->
@@ -2416,7 +2418,7 @@
     <string name="updater_home_ready">Update %1$s is ready</string>
     <string name="updater_home_view">View</string>
     <string name="updater_auto_check">Check for updates automatically</string>
-    <string name="updater_auto_check_body">Once a day when PdfCraft opens, it asks GitHub whether a newer release exists. No files or personal data are sent.</string>
+    <string name="updater_auto_check_body">Once a day when PDF Libre opens, it asks GitHub whether a newer release exists. No files or personal data are sent.</string>
     <!-- Selection menu labels, markup follow-up bar, replace/insert text (#197, #170) -->
     <string name="viewer_menu_note">Note</string>
     <string name="viewer_menu_highlight">Highlight</string>
@@ -2512,7 +2514,7 @@
     <string name="backup_retry">Retry backup</string>
     <string name="backup_turn_off">Turn off backups</string>
     <string name="backup_body">After each save, a dated copy of the PDF and its comments goes to the folder you choose, with your library, cards and notebooks. The original never changes.</string>
-    <string name="backup_folder_not_writable">PdfCraft can\'t write to that folder. Choose another one.</string>
+    <string name="backup_folder_not_writable">PDF Libre can\'t write to that folder. Choose another one.</string>
     <string name="backup_failed">Backup failed. Your document is saved.</string>
     <string name="backup_history">Version history</string>
     <string name="backup_history_body">Open a copy leaves this document as it is. Restore comments adds that version\'s comments here; Undo takes them back.</string>
