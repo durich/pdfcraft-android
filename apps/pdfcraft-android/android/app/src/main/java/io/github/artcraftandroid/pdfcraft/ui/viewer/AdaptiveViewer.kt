@@ -68,7 +68,7 @@ fun AdaptiveViewer(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Uni
     // Present is the page alone: no strip or panel beside it on a tablet (#742)
     val dockEnabled = vm.settings.quickToolbar.dockEnabled(configuration.smallestScreenWidthDp)
     val shown = when {
-        vm.tabs.splitWith != null || vm.settings.readingMode || ctl.pagesOpen || ctl.presenting -> ContentsPlace.Sheet
+        vm.tabs.splitWith != null || vm.settings.reflowing || ctl.pagesOpen || ctl.presenting -> ContentsPlace.Sheet
         dockEnabled && place != ContentsPlace.Sheet -> ContentsPlace.Overlay
         else -> place
     }

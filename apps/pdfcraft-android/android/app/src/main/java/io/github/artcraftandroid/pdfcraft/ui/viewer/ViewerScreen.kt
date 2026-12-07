@@ -186,8 +186,8 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
     // the tab strip under the top bar whenever a document is open (#138), searching too
     val stripShown = showTabStrip(vm)
     val stripPx = if (stripShown) with(density) { TabStripHeight.toPx() } else 0f
-    LaunchedEffect(doc, ctl.barsVisible, statusPx, navPx, ctl.searching, ctl.tool, vm.settings.readingMode, bottomPx, statusBar, stripPx) {
-        val bottomShown = ctl.barsVisible && !ctl.searching && !vm.settings.readingMode
+    LaunchedEffect(doc, ctl.barsVisible, statusPx, navPx, ctl.searching, ctl.tool, vm.settings.reflowing, bottomPx, statusBar, stripPx) {
+        val bottomShown = ctl.barsVisible && !ctl.searching && !vm.settings.reflowing
         doc.viewer.setPadding(
             // with the status bar in documents, the page goes up to the top edge once the bars hide
             top = if (ctl.barsVisible) statusPx + topPx + stripPx else if (statusBar) 0f else statusPx,
@@ -334,7 +334,8 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
         ),
     ) {
         val gesturesForTool = ctl.tool == ViewerTool.None || ctl.tool == ViewerTool.Edit
-        if (vm.settings.readingMode) ReadingModeContent(
+        // Liquid and Reading mode start afresh when one gives way to the other: each has its own text size
+        if (vm.settings.reflowing) androidx.compose.runtime.key(vm.settings.readerMode) { ReadingModeContent(
             vm, doc,
             // the text stays put when the bars hide, as the pages do; the tab strip is part of the bars
             top = with(density) { (statusPx + topPx + stripPx).toDp() },
@@ -343,7 +344,8 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
             outlineOpen = ctl.readingOutline,
             onOutlineClose = { ctl.readingOutline = false },
             outlineTop = with(density) { (statusPx + topPx + stripPx).toDp() },
-        ) else PageCanvas(
+            style = if (vm.settings.readerMode == ReaderMode.Reading) ReflowStyle.Reading else ReflowStyle.Liquid,
+        ) } else PageCanvas(
             state = doc.viewer,
             images = doc.images,
             generations = doc.pageGenerations,
@@ -411,14 +413,14 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                 if (at != null && (gesturesForTool && vm.commenting.tapComment(doc, at))) Unit
                 else if (at != null && gesturesForTool) scope.launch {
                     val slop = 12f / doc.viewer.pixelsPerPoint(at.page).coerceAtLeast(0.1f) * density.density
-                    if (!selection.selectWordAt(at, slop) && ctl.tool == ViewerTool.None && !vm.settings.readingMode) vm.editor.longPressPage(doc, at, p)
+                    if (!selection.selectWordAt(at, slop) && ctl.tool == ViewerTool.None && !vm.settings.reflowing) vm.editor.longPressPage(doc, at, p)
                 }
             },
             onLongPress = { p, at ->
                 if (at != null) scope.launch {
                     val slop = 12f / doc.viewer.pixelsPerPoint(at.page).coerceAtLeast(0.1f) * density.density
                     // no word there: a picture, or the page menu, as the reference's long press
-                    if (!selection.selectWordAt(at, slop) && ctl.tool == ViewerTool.None && !vm.settings.readingMode) vm.editor.longPressPage(doc, at, p)
+                    if (!selection.selectWordAt(at, slop) && ctl.tool == ViewerTool.None && !vm.settings.reflowing) vm.editor.longPressPage(doc, at, p)
                 }
             },
             overlay = {
@@ -450,7 +452,7 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
         }
 
         // Tape and quiz (#143): what covers the pages, for TalkBack, and their bars.
-        if (!vm.settings.readingMode) StudyLayer(vm, doc)
+        if (!vm.settings.reflowing) StudyLayer(vm, doc)
 
         // Ink the pages do not show yet, whatever the tool (#921).
         InkDraftsLayer(vm, doc)
@@ -471,7 +473,7 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
 
         // Scrubber and page pill (continuous, three pages or more).
         Box(Modifier.fillMaxSize().then(cutoutSides)) {
-            if (vm.settings.readingMode || ctl.presenting) {
+            if (vm.settings.reflowing || ctl.presenting) {
                 Unit
             } else if (doc.pageCount >= 3 && doc.viewer.mode == PageMode.SinglePage) {
                 HorizontalScrubber(
@@ -492,23 +494,23 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                 )
             }
 
-            if (!vm.settings.readingMode && !ctl.searching && ctl.tool == ViewerTool.None) JumpChip(
+            if (!vm.settings.reflowing && !ctl.searching && ctl.tool == ViewerTool.None) JumpChip(
                 doc, visible = jumpChipVisible,
                 bottom = with(density) { doc.viewer.padBottom.toDp() },
             )
-            if (!vm.settings.readingMode && !ctl.searching && ctl.tool == ViewerTool.None) HeadingsReviewChip(
+            if (!vm.settings.reflowing && !ctl.searching && ctl.tool == ViewerTool.None) HeadingsReviewChip(
                 doc, bottom = with(density) { doc.viewer.padBottom.toDp() },
             )
-            if (!vm.settings.readingMode && !ctl.searching && ctl.sheet != ViewerSheet.Comments) CommentFilterChip(doc, top = with(density) { doc.viewer.padTop.toDp() })
+            if (!vm.settings.reflowing && !ctl.searching && ctl.sheet != ViewerSheet.Comments) CommentFilterChip(doc, top = with(density) { doc.viewer.padTop.toDp() })
             LectureBar(vm, doc, bottom = with(density) { doc.viewer.padBottom.toDp() }, modifier = Modifier.align(Alignment.BottomCenter))
-            if (!vm.settings.readingMode) FocusTimerPill(
+            if (!vm.settings.reflowing) FocusTimerPill(
                 vm, top = with(density) { doc.viewer.padTop.toDp() },
                 onOpen = { ctl.sheet = ViewerSheet.FocusTimer },
                 modifier = Modifier.align(Alignment.TopStart),
             )
 
             // Draw mode on the last page: add a page with the notebook's template (blank otherwise)
-            if (ctl.tool == ViewerTool.Draw && !vm.settings.readingMode && doc.writable && doc.viewer.currentPage == doc.pageCount - 1) {
+            if (ctl.tool == ViewerTool.Draw && !vm.settings.reflowing && doc.writable && doc.viewer.currentPage == doc.pageCount - 1) {
                 AddPageHandle(
                     bottom = maxOf(96.dp, with(density) { doc.viewer.padBottom.toDp() } + 12.dp),
                     onClick = { vm.study.insertNotebookPage(doc, null) },
@@ -516,7 +518,7 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                 )
             }
 
-            if (desktop && !vm.settings.readingMode) ZoomButtons(
+            if (desktop && !vm.settings.reflowing) ZoomButtons(
                 doc.viewer,
                 visible = ctl.tool == ViewerTool.None && !ctl.searching && (ctl.barsVisible || zoomButtons.showing),
                 // above the bottom bar when it shows
@@ -624,10 +626,11 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                     } else {
                         val fa = vm.editor.fieldActions
                         // the water drop, at every width as the reference shows it: on a narrow phone the name
-                        // gives up the room (in Reading Mode the dock is hidden, so the bar keeps the way out there too)
-                        val readingDrop: (() -> Unit)? = if (ctl.tool == ViewerTool.None && (vm.settings.readingMode || !dockMode)) ({
+                        // gives up the room. With the dock too: the dock has no Liquid mode (its View settings
+                        // open Reading mode), and in Liquid and Reading mode it is hidden, so the bar is the way out
+                        val readingDrop: (() -> Unit)? = if (ctl.tool == ViewerTool.None) ({
                             selection.clear()
-                            vm.settings.toggleReadingMode(doc)
+                            vm.settings.toggleLiquidMode(doc)
                         }) else null
                         if (fa != null) FieldTopBar(fa) else ViewerTopBar(
                             toolActive = ctl.tool != ViewerTool.None,
@@ -645,9 +648,9 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                             undoReady = { doc.stepsSettled() },
                             readingAloud = vm.sharing.readAloud != null,
                             onReadAloud = { vm.sharing.readAloud?.stop() ?: vm.sharing.startReadAloud(doc) },
-                            // Reading Mode has no search, as the reference's bar shows
-                            onSearch = if (vm.settings.readingMode || dockMode) null else startSearch,
-                            onShare = if (dockMode && !vm.settings.readingMode && vm.sharing.readAloud == null) null else shareDocument,
+                            // Liquid and Reading mode have no search, as the reference's bar shows
+                            onSearch = if (vm.settings.reflowing || dockMode) null else startSearch,
+                            onShare = if (dockMode && !vm.settings.reflowing && vm.sharing.readAloud == null) null else shareDocument,
                             onMore = { ctl.sheet = if (ctl.sheet == ViewerSheet.More) ViewerSheet.None else ViewerSheet.More },
                             moreOpen = ctl.sheet == ViewerSheet.More,
                             activeTool = activeTool,
@@ -659,15 +662,17 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                             docName = doc.title,
                             onDocName = { selection.clear(); ctl.fileDetailsBack = ViewerSheet.None; ctl.sheet = ViewerSheet.FileDetails },
                             onDocRename = { selection.clear(); ctl.sheet = ViewerSheet.None; ctl.renaming = true },
-                            // Reading Mode's Contents is its own outline, which goes to a page in the reflowed text
-                            onContents = if (vm.settings.readingMode) ({ ctl.readingOutline = !ctl.readingOutline }) else if (dockMode) null else ({
+                            // Liquid mode's Contents is its own outline, which goes to a page in the reflowed text;
+                            // Reading mode's bar has none, as the reference's (back, read aloud, drop, share, more)
+                            onContents = if (vm.settings.readerMode == ReaderMode.Reading) null else if (vm.settings.readerMode == ReaderMode.Liquid) ({ ctl.readingOutline = !ctl.readingOutline }) else if (dockMode) null else ({
                                 selection.clear()
                                 toggleContentsFromButton(doc)
                             }),
-                            contentsOpen = if (vm.settings.readingMode) ctl.readingOutline else ctl.sheet == ViewerSheet.Bookmarks,
+                            contentsOpen = if (vm.settings.readerMode == ReaderMode.Liquid) ctl.readingOutline else ctl.sheet == ViewerSheet.Bookmarks,
                             showShare = topBarHoldsShare(config.screenWidthDp) && (readingDrop == null || topBarHoldsShareBesideReading(config.screenWidthDp)),
                             onReadingMode = readingDrop,
-                            readingOn = vm.settings.readingMode,
+                            readingOn = vm.settings.readerMode == ReaderMode.Liquid,
+                            showUndo = vm.settings.readerMode != ReaderMode.Reading,
                         )
                 }
                 }
@@ -687,7 +692,7 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                 ReadOnlyNotice(onSaveCopy = { vm.sharing.saveCopyAs(doc) }, onClose = { doc.readOnlyNoticeClosed = true })
             }
             AnimatedVisibility(
-                ctl.barsVisible && !ctl.searching && !vm.settings.readingMode && !dockMode,
+                ctl.barsVisible && !ctl.searching && !vm.settings.reflowing && !dockMode,
                 enter = slideInVertically(tween(PdfMotion.BARS_MS)) { it } + fadeIn(tween(PdfMotion.BARS_MS)),
                 exit = slideOutVertically(tween(PdfMotion.BARS_MS)) { it } + fadeOut(tween(PdfMotion.BARS_MS)),
             ) {
@@ -717,7 +722,7 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
         }
 
         AnimatedVisibility(
-            visible = dockMode && ctl.barsVisible && !dockScrolling && !ctl.searching && !vm.settings.readingMode &&
+            visible = dockMode && ctl.barsVisible && !dockScrolling && !ctl.searching && !vm.settings.reflowing &&
                 !ctl.presenting && !ctl.pagesOpen && vm.sharing.readAloud == null && vm.editor.fieldActions == null,
             enter = fadeIn(tween(DOCK_IN_MS)),
             exit = fadeOut(tween(PdfMotion.BARS_MS)),

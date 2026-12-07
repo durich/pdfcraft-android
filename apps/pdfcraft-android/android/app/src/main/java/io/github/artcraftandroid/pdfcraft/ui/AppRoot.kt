@@ -240,7 +240,7 @@ fun AppRoot(vm: AppViewModel, onBrowse: () -> Unit, onPickSignatureImage: () -> 
                 ) { Text(stringResource(R.string.root_delete_bookmarks_body), color = c.text, fontSize = 14.sp) }
             }
             vm.settings.readingModeBlocked?.let {
-                PdfDialog(onDismiss = { vm.settings.readingModeBlocked = null }, title = stringResource(R.string.root_reading_mode_title), confirm = stringResource(R.string.common_ok), onConfirm = { vm.settings.readingModeBlocked = null }, dismiss = null) {
+                PdfDialog(onDismiss = { vm.settings.readingModeBlocked = null }, title = stringResource(if (vm.settings.readerMode == io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Liquid) R.string.root_liquid_mode_title else R.string.root_reading_mode_title), confirm = stringResource(R.string.common_ok), onConfirm = { vm.settings.readingModeBlocked = null }, dismiss = null) {
                     Text(stringResource(R.string.root_reading_mode_body), color = c.text, fontSize = 14.sp)
                 }
             }

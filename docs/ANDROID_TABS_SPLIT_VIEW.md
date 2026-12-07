@@ -7,7 +7,7 @@
   bring its document to the front, × to close it, + to open another document from Home. The More
   menu (⋮) also has **Open another document**, so the first second tab can be opened from a
   single document.
-- A tab comes back with its page, zoom, Reading Mode and the tool it was left in.
+- A tab comes back with its page, zoom, Liquid or Reading Mode and the tool it was left in.
 - **Back** with other tabs open goes to Home and keeps every tab. Home then shows "N open
   documents" with **Back to documents** and **Close all**. With a single document, or a document
   another app opened, Back closes it as before.

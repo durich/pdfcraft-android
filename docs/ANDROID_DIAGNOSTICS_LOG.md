@@ -141,6 +141,8 @@ Areas (lines · issues):
 | `layout_open` | `doc`, `source` (`remembered`, `file`, `app`), `mode`, `spread`, `auto`, `fit_each` (`on`, `off` as chosen; `auto_on`, `auto_off`), `width_spread` (narrowest page over widest), `made_scan` | Which layout a file opened in, and why (#152); whether the continuous view fits every page to the width, and how often documents need it (#524) |
 | `fit_each` | `doc`, `on`, `width_spread`, `made_scan`, `page` | Fit every page to the width was turned on or off for the document (#524) |
 | `page_mode` | `doc`, `from`, `to`, `page` | Continuous, single page or pages in a row was chosen, and the page kept (#152) |
+| `reader_mode` | `doc`, `from`, `to`, `why` | The viewer went between the pages (`Pages`), Liquid mode (`Liquid`) and Reading mode (`Reading`); `why` is what did it: `drop`, `view_settings`, `page_mode`, `spread`, `spread_auto`, `fit_each`, `present`, `close` (the document closed) or `tab_home` (Home opened from its tab) |
+| `liquid_mode_toggle` | `doc`, `on`, `from`, `to` | The top bar's water drop: into Liquid mode, or out of it back to the pages or to Reading mode (with `reader_mode` why `drop`; no `page_mode`, and the app's page mode is left as it was). Not written when the drop is refused because the document is still being prepared |
 | `spread`, `spread_auto` | `spread`; `on` | Two pages, cover or automatic two pages was chosen (#152) |
 | `spread_shown` | `doc`, `spread` (shown), `chosen`, `auto`, `width_dp`, `height_dp` | What the window showed after a rotation or resize, and why (#152) |
 | `layout_initial_view` | `doc`, `layout` | The layout was written into the file as its initial view (#152) |

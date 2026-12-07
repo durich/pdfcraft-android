@@ -268,6 +268,7 @@
     <string name="root_delete_all">Eliminar todo</string>
     <string name="root_delete_bookmarks_body">Se eliminan todos los marcadores de este documento.</string>
     <string name="root_reading_mode_title">Modo de lectura</string>
+    <string name="root_liquid_mode_title">Modo líquido</string>
     <string name="root_reading_mode_body">Las herramientas trabajan sobre la propia página. Elige Continuo o Una página en los ajustes de vista para usar esta.</string>
     <string name="root_enter_password">Escribe la contraseña</string>
     <string name="root_password_body">%1$s está protegido. Escribe la contraseña para abrir el documento.</string>
@@ -2260,7 +2261,7 @@
     <!-- Reading mode (#6) -->
     <string name="viewer_reading_outline">Esquema</string>
     <string name="viewer_reading_outline_empty">Aún no se encontraron títulos. Sigue leyendo o abre un archivo con marcadores.</string>
-    <string name="viewer_reading_toggle">Modo de lectura</string>
+    <string name="viewer_liquid_toggle">Modo líquido</string>
     <!-- On device without All files access, and with it (#5) -->
     <string name="home_all_files_title">Permite el acceso a tus archivos</string>
     <string name="home_all_files_body">Para mostrar todos los PDF de este dispositivo, PDF Libre necesita acceso a todos los archivos.</string>

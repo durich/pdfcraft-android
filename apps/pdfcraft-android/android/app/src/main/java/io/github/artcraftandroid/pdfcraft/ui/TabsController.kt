@@ -25,8 +25,12 @@ import kotlinx.coroutines.sync.withLock
 class DocTab(val key: String, title: String) {
     var title by mutableStateOf(title)
     var doc by mutableStateOf<OpenDocument?>(null)
-    /** Reading Mode and the tool it was left in, given back when it comes to the front again. */
-    internal var reading = false
+    /** Liquid or Reading mode and the tool it was left in, given back when it comes to the front again. */
+    internal var reader = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages
+    /** Where leaving Liquid mode goes once it is back in front (Reading mode, when Liquid was opened from there). */
+    internal var liquidBack = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages
+    /** The page the viewer still had pending for it (a reflow's page, or one the canvas hadn't shown yet). */
+    internal var pendingPage: Int? = null
     internal var tool: ViewerTool = ViewerTool.None
     internal var lastUsed = 0L
     val parked: Boolean get() = doc == null
@@ -141,16 +145,23 @@ class TabsController internal constructor(private val vm: AppViewModel) {
         return next?.let { tabs.getOrNull(it) }
     }
 
-    /** Bring [tab]'s document to the front as it was left: Reading Mode and its tool. */
+    /** Where leaving Liquid goes for the tab of [key] left in [mode], as it was when the tab was parked. */
+    internal fun liquidBackOf(key: String, mode: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode): io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode =
+        tabs.firstOrNull { it.key == key && it.reader == mode }?.liquidBack ?: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode.Pages
+
+    /** Bring [tab]'s document to the front as it was left: Liquid or Reading mode and its tool. */
     internal fun front(tab: DocTab, doc: OpenDocument) {
         val before = vm.document
         vm.document = doc
-        vm.settings.readingMode = tab.reading
+        vm.settings.restoreReaderMode(tab.reader, tab.liquidBack)
+        vm.pendingPage = tab.pendingPage
+        vm.pendingSpot = null
+        tab.pendingPage = null
         tab.lastUsed = android.os.SystemClock.elapsedRealtime()
         // editing moved to the other pane: the document that was in front stays in its pane
         if (splitWith === doc) splitWith = swapBack?.takeIf { it === before && it !== doc && tabs.any { t -> t.doc === it } }
         swapBack = null
-        if (tab.tool != ViewerTool.None && !tab.reading) vm.enterTool(doc, tab.tool)
+        if (tab.tool != ViewerTool.None && !tab.reader.reflows) vm.enterTool(doc, tab.tool)
         tab.tool = ViewerTool.None
     }
 
@@ -225,7 +236,7 @@ class TabsController internal constructor(private val vm: AppViewModel) {
                     vm.openMutex.withLock {
                         if (tab.doc !== doc || vm.document === doc) return@withLock
                         if (splitWith === doc) splitWith = null
-                        if (vm.saveAndClose(eng, doc, reading = tab.reading, pending = null)) {
+                        if (vm.saveAndClose(eng, doc, reader = tab.reader, pending = tab.pendingPage)) {
                             tabs = tabs - tab
                             persist()
                             Diag.event(DiagArea.Viewer, "tab_close", "doc" to doc.diagNumber, "tabs" to tabs.size, "background" to true)
@@ -279,7 +290,7 @@ class TabsController internal constructor(private val vm: AppViewModel) {
                 stash(eng, current)
                 splitWith = null
                 vm.document = null
-                vm.settings.readingMode = false
+                vm.settings.leaveReflow(current, "tab_home")
                 Diag.event(DiagArea.Viewer, "tab_home", "doc" to current.diagNumber, "tabs" to tabs.size)
             }
             vm.refreshRecents()
@@ -488,7 +499,12 @@ class TabsController internal constructor(private val vm: AppViewModel) {
 
     /** Leave [doc] as the front document: what the viewer held for it alone stops. */
     private fun leaveFront(doc: OpenDocument, tab: DocTab) {
-        tab.reading = vm.settings.readingMode
+        tab.reader = vm.settings.readerMode
+        tab.liquidBack = vm.settings.liquidBack
+        // the page pending for this document goes with its tab: it must not reach the next one in front
+        tab.pendingPage = vm.pendingPage
+        vm.pendingPage = null
+        vm.pendingSpot = null
         tab.tool = doc.controller.tool
         vm.noteTaking.closeLecturePlayback()
         vm.sharing.readAloud?.stop()
@@ -507,8 +523,9 @@ class TabsController internal constructor(private val vm: AppViewModel) {
         })
         for (tab in park) {
             val d = tab.doc ?: continue
-            if (vm.saveAndClose(eng, d, reading = tab.reading, pending = null)) {
+            if (vm.saveAndClose(eng, d, reader = tab.reader, pending = tab.pendingPage)) {
                 tab.doc = null
+                tab.pendingPage = null
                 Diag.event(DiagArea.Viewer, "tab_park", "doc" to d.diagNumber, "hot" to tabs.count { it.doc != null })
             }
         }

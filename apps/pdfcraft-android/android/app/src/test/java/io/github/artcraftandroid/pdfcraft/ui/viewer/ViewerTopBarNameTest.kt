@@ -121,7 +121,7 @@ class ViewerTopBarNameTest {
 
     /** The drop keeps its 46 dp on the screen and the name stays one line between Back and Undo (cut in the middle if it must). */
     private fun assertDropFits(widthDp: Int) {
-        val drop = bounds("Reading mode")
+        val drop = bounds("Liquid mode")
         assertTrue("the drop is ${drop.width} dp wide at $widthDp dp", drop.width >= 46f - 0.01f && drop.right <= widthDp + 0.01f)
         val l = layout(sample)
         assertEquals(1, l.lineCount)

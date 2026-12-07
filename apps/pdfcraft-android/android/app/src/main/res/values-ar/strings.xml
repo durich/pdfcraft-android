@@ -293,6 +293,7 @@
     <string name="root_delete_all">حذف الكل</string>
     <string name="root_delete_bookmarks_body">ستُحذف جميع الإشارات المرجعية لهذا المستند.</string>
     <string name="root_reading_mode_title">وضع القراءة</string>
+    <string name="root_liquid_mode_title">الوضع السائل</string>
     <string name="root_reading_mode_body">تعمل الأدوات على الصفحة نفسها. اختر العرض المتواصل أو الصفحة الواحدة من إعدادات العرض لاستخدام هذه الأداة.</string>
     <string name="root_enter_password">أدخل كلمة المرور</string>
     <string name="root_password_body">الملف %1$s محمي. أدخل كلمة المرور لفتح المستند.</string>
@@ -377,7 +378,7 @@
     <string name="viewer_reading_no_text">لا يوجد نص في هذه الصفحة لإعادة تنسيقه.</string>
     <string name="viewer_reading_outline">المخطط</string>
     <string name="viewer_reading_outline_empty">لم يتم العثور على عناوين بعد. تابع القراءة، أو افتح ملفًا يحتوي على إشارات مرجعية.</string>
-    <string name="viewer_reading_toggle">وضع القراءة</string>
+    <string name="viewer_liquid_toggle">الوضع السائل</string>
     <string name="read_aloud_no_voice">تتطلب القراءة بصوت عالٍ تثبيت صوت لتحويل النص إلى كلام على هذا الجهاز.</string>
     <string name="read_aloud_open_player">فتح المشغّل</string>
     <string name="read_aloud_close_player">إغلاق المشغّل</string>
