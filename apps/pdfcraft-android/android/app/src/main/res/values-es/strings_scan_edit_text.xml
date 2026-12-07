@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PdfCraft's Spanish translation. The English original is values/strings_scan_edit_text.xml. -->
+<resources>
+    <string name="scan_edit_text_on_page">Cambiarlo también en la página</string>
+    <string name="scan_lab_edit_text">Editor: ofrecer Editar texto en la página</string>
+</resources>

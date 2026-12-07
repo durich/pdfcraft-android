@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PdfCraft's Spanish translation. The English original is values/strings_scan_editor_tabs.xml. -->
+<resources>
+    <string name="scan_lab_editor_tabs">Editor: herramientas en pestañas (Imágenes, Marcas, Página)</string>
+</resources>

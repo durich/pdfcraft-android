@@ -1,0 +1,28 @@
+Un lector y editor de PDF nativo para Android, de código abierto y escrito en Rust.
+
+PdfCraft es un lector y editor de PDF para Android, basado en el motor de PdfCraft. Sigue el diseño y las herramientas de Acrobat Reader para teléfonos, y todo se queda en tu teléfono: sin cuenta y sin nube.
+
+Leer
+* Página continua o individual, Modo de lectura (texto reajustado a la pantalla), Modo nocturno
+* Búsqueda, selección de texto, enlaces, marcadores y el índice, archivos adjuntos
+* Lectura en voz alta con la voz del teléfono, marcando las palabras a medida que se leen
+
+Comentar
+* Notas y comentarios de voz, resaltado, subrayado, tachado, dibujo (ajuste a forma) y texto
+* La lista de comentarios, hilos y respuestas
+
+Rellenar y firmar
+* Rellena campos de formularios o usa Rellenar y firmar: texto, marcas y una firma dibujada o importada
+
+Editar
+* Edita texto, agrega texto e imágenes, mueve, cambia el tamaño y gira imágenes
+* Organiza páginas: mueve, gira, inserta, extrae y elimina; recorta páginas
+
+Crear archivos nuevos
+* Comprime, combina, establece una contraseña, crea PDF a partir de imágenes, texto o documentos de oficina, escanea
+* Exporta a Word, RTF, Excel, PowerPoint, JPEG o PNG
+* Reconoce el texto de las páginas escaneadas
+
+Los cambios se guardan en el mismo archivo que abriste. Funciona en vertical y en horizontal, con los temas claro y oscuro. PdfCraft está en beta.
+
+PdfCraft no está afiliado a Adobe ni cuenta con su respaldo. Acrobat es una marca comercial de Adobe Inc.

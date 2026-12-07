@@ -11,7 +11,7 @@ import java.util.Locale
 
 /**
  * The language the app's interface runs in, chosen in Settings (#1020): the phone's language
- * ([PHONE], the default) or one the app ships, English or Arabic (#790).
+ * ([PHONE], the default) or one the app ships: English, Spanish or Arabic (#790).
  *
  * On Android 13 and later this is the system's own per-app language (`LocaleManager`), the same
  * setting as the App languages screen in the phone's settings, so the two always agree and Android
@@ -23,8 +23,12 @@ object AppLanguage {
     /** Follow the phone's language. */
     const val PHONE = ""
 
-    /** The languages the app ships (`res/values`, `res/values-ar`), as language tags. */
-    val shipped = listOf("en", "ar")
+    /**
+     * The languages the app ships (`res/values`, `res/values-ar`, `res/values-es`), as language tags,
+     * English first and the rest in folder order. Arabic runs right to left and Spanish left to right:
+     * Android picks the direction from the locale itself.
+     */
+    val shipped = listOf("en", "ar", "es")
 
     private const val PREFS = "app_language"
     private const val KEY = "tag"

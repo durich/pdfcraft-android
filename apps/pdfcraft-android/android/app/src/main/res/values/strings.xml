@@ -2,8 +2,8 @@
 <!--
   PdfCraft's text, in US English.
 
-  The interface is English and Arabic only: every string here also goes in res/values-ar/,
-  and no other values-<language> folder is added. Keep each name, every placeholder (%1$s,
+  The interface is English, Spanish and Arabic: every string here also goes in res/values-es/
+  and res/values-ar/, and no other values-<language> folder is added. Keep each name, every placeholder (%1$s,
   %2$d: the number says which value goes there, so a translation may move them), escapes such
   as \' and \n, and the "one" and "other" items of plurals (Arabic also needs zero, two, few
   and many). A string left out shows in English.

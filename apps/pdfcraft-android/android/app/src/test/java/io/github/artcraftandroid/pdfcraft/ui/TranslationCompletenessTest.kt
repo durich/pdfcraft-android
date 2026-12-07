@@ -6,9 +6,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Every language the app ships has every English string (#616). The app's interface is English and
- * Arabic only: no other values-xx folder may come back. A string added in English only shows in
- * English to Arabic readers, so this fails until the same key is in values-ar. Strings marked translatable="false" are
+ * Every language the app ships has every English string (#616). The app's interface is English,
+ * Spanish and Arabic (owner decision, 2026-12-06): values-ar and values-es, and no other values-xx
+ * folder. A string added in English only shows in English to Spanish and Arabic readers, so this
+ * fails until the same key is in values-es and values-ar. Strings marked translatable="false" are
  * left out. Placeholders must match too, or the text crashes or shows the wrong number.
  */
 class TranslationCompletenessTest {
@@ -40,7 +41,7 @@ class TranslationCompletenessTest {
 
     @Test
     fun theLanguagesAreFound() {
-        assertEquals("the interface is English and Arabic only", listOf("values-ar"), languages.map { it.name })
+        assertEquals("the interface is English, Spanish and Arabic", listOf("values-ar", "values-es"), languages.map { it.name })
         assertTrue(english.size > 1000)
     }
 
