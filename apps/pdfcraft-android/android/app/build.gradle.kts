@@ -1,10 +1,12 @@
 import java.security.MessageDigest
+import java.util.Properties
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.play.publisher)
 }
 
 // The Rust half of the app: this Gradle project is the android/ folder of the `pdfcraft-android`
@@ -496,3 +498,29 @@ tasks.withType<Test>().configureEach {
         systemProperty("robolectric.dependency.repo.id", "mirror")
     }
 }
+
+// Google Play (Gradle Play Publisher). The service account's JSON key is named by
+// PLAY_SERVICE_ACCOUNT_JSON in local.properties, which is not in git; without it the app builds as
+// before and only the Play tasks fail. A Play upload must be signed with the release (upload) key,
+// so the Play tasks refuse a build that would fall back to the debug key.
+val playServiceAccountJson: String? = Properties().run {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use(::load)
+    getProperty("PLAY_SERVICE_ACCOUNT_JSON")?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+play {
+    playServiceAccountJson?.let { serviceAccountCredentials.set(file(it)) }
+    defaultToAppBundles.set(true)
+    track.set("internal")
+    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED)
+}
+
+tasks.matching { it.name.startsWith("publish") && it.name.endsWith("Bundle") || it.name.startsWith("publish") && it.name.endsWith("Apk") }
+    .configureEach {
+        doFirst {
+            check(releaseKeystore != null && !unsignedRelease) {
+                "A Google Play upload needs the upload key: set PDFCRAFT_KEYSTORE and its passwords (see .github/ANDROID_SIGNING.md)"
+            }
+        }
+    }

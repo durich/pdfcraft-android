@@ -85,6 +85,46 @@ only what changed. Gradle finds `cargo` in `~/.cargo/bin` (or `$CARGO`).
   returns `MobileException`, and a panic that escapes a call reaches Kotlin as an
   `InternalException` instead of killing the app.
 
+## Publishing to Google Play
+
+The `release` variant is published with [Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher)
+4.1.2, as an App Bundle, to the `internal` track by default. Run these from `android/`.
+
+One-time setup:
+
+1. The app (`ws.geotech.pdfviewercraft`) exists in Play Console, and its first bundle was uploaded by
+   hand (Testing → Internal testing → Create release), which turns on Play App Signing.
+2. In Play Console → Users and permissions, the service account has this app with permission to
+   release, manage testing tracks and edit the store listing.
+3. `local.properties` (not in git) names the service account's JSON key:
+
+   ```properties
+   PLAY_SERVICE_ACCOUNT_JSON=/path/to/play-service-account.json
+   ```
+
+4. The upload key is given as for a signed release: `PDFCRAFT_KEYSTORE`, `PDFCRAFT_KEYSTORE_PASSWORD`,
+   `PDFCRAFT_KEY_ALIAS` and `PDFCRAFT_KEY_PASSWORD` (see `.github/ANDROID_SIGNING.md`). The Play
+   tasks refuse a bundle signed with the debug key.
+
+Check the connection without changing anything on Play (downloads the listing to
+`app/src/main/play/`):
+
+```sh
+./gradlew :app:bootstrapReleaseListing --listings
+```
+
+Each of these sends its changes to Google's review at once. Raise `pdfcraft.version` in
+`gradle.properties` first, since Play refuses a version code it already has.
+
+```sh
+./gradlew :app:publishReleaseBundle --track internal        # build, sign and upload
+./gradlew :app:promoteReleaseArtifact --from-track internal --promote-track production
+./gradlew :app:publishReleaseListing                         # upload the store listing
+```
+
+Open testing is the `beta` track; closed testing is `alpha`. Declarations (foreground services,
+data safety, privacy policy) are filled in by hand in Play Console → App content.
+
 ## Licences of what the app adds
 
 - [UniFFI](https://github.com/mozilla/uniffi-rs) (MPL-2.0): the `uniffi` crate in the library, and
