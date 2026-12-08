@@ -2211,6 +2211,7 @@
     <string name="scan_model_edges">Buscador de páginas</string>
     <string name="scan_model_flatten">Aplanado de páginas</string>
     <string name="scan_model_upright">Enderezado de páginas</string>
+    <string name="scan_model_corners">Segundo buscador de páginas</string>
     <string name="scan_model_ready">Instalado</string>
     <string name="scan_model_missing">No instalado</string>
     <string name="scan_model_corrupt">Dañado, no se usa</string>
@@ -2275,4 +2276,25 @@
         <item quantity="one">%d archivo eliminado</item>
         <item quantity="other">%d archivos eliminados</item>
     </plurals>
+    <!-- Scanner folders and optional sync (#1069) -->
+    <string name="scan_folder_label">Carpeta</string>
+    <string name="scan_folder_none">Sin carpeta</string>
+    <string name="scan_folders_edit">Editar carpetas</string>
+    <string name="scan_folders_shared">Las mismas carpetas que las categorías de Inicio.</string>
+    <string name="scan_options">Carpeta y sincronización</string>
+    <string name="scan_sync_title">Sincronizar escaneos</string>
+    <string name="scan_sync_off">Desactivado</string>
+    <string name="scan_sync_summary">A %1$s · %2$s</string>
+    <string name="scan_sync_never">aún sin sincronizar</string>
+    <string name="scan_sync_syncing">Sincronizando…</string>
+    <string name="scan_sync_failed">%1$d sin copiar. Toca Sincronizar ahora para volver a intentarlo.</string>
+    <string name="scan_sync_body">Guarda un PDF de cada escaneo en una carpeta que elijas, por ejemplo una de Dropbox, OneDrive o Nextcloud. Cada carpeta de aquí tiene su propia carpeta allí.</string>
+    <string name="scan_sync_new">Sincronizar escaneos nuevos</string>
+    <string name="scan_sync_now">Sincronizar ahora</string>
+    <string name="scan_sync_change_folder">Cambiar carpeta</string>
+    <string name="scan_sync_file">Sincronizar este archivo</string>
+    <string name="scan_sync_kept_note">Las copias que ya están en la carpeta de sincronización se quedan allí.</string>
+    <string name="scan_sync_turn_on_first">Activa Sincronizar escaneos para guardar una copia de este archivo en una carpeta que elijas.</string>
+    <string name="scan_sync_state_synced">Sincronizado</string>
+    <string name="scan_sync_state_waiting">Esperando para sincronizar</string>
 </resources>
