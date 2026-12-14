@@ -3,4 +3,5 @@
 <resources>
     <string name="scan_lab_magic_pro_finish">Magic Pro: papel blanco e impresión más oscura</string>
     <string name="scan_lab_magic_pro_sharp">Magic Pro: bordes de texto más nítidos</string>
+    <string name="scan_lab_magic_pro_shadow_grey">Magic Pro: sin motas de color en la sombra</string>
 </resources>

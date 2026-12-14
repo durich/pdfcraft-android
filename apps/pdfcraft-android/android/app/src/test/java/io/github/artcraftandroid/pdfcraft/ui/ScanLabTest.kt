@@ -40,6 +40,15 @@ class ScanLabTest {
     }
 
     @Test
+    fun theSecondFinderIsOnUnlessSwitchedOff() {
+        assertTrue(ScanLab().secondFinder)
+        assertTrue(ScanLab.decode("keep=1;sheet_check=0").secondFinder)
+        val off = ScanLab(secondFinder = false)
+        assertEquals(off, ScanLab.decode(off.encode()))
+        assertFalse(off.json().getBoolean("second_finder"))
+    }
+
+    @Test
     fun magicProSharpIsOnUnlessSwitchedOff() {
         // #1052: on by default; text saved before the option existed reads as on
         assertTrue(ScanLab().magicProSharp)
@@ -47,6 +56,16 @@ class ScanLabTest {
         val off = ScanLab(magicProSharp = false)
         assertEquals(off, ScanLab.decode(off.encode()))
         assertFalse(off.json().getBoolean("magic_pro_sharp"))
+    }
+
+    @Test
+    fun magicProShadowGreyIsOnUnlessSwitchedOff() {
+        // #1054: on by default; text saved before the option existed reads as on
+        assertTrue(ScanLab().magicProShadowGrey)
+        assertTrue(ScanLab.decode("keep=1;magic_pro_finish=1;magic_pro_sharp=1").magicProShadowGrey)
+        val off = ScanLab(magicProShadowGrey = false)
+        assertEquals(off, ScanLab.decode(off.encode()))
+        assertFalse(off.json().getBoolean("magic_pro_shadow_grey"))
     }
 
     @Test
@@ -106,5 +125,25 @@ class ScanLabTest {
         assertEquals(ScanLab(keep = true, removeFingers = false, bookGutter = false, lineFlatten = false, editFromViewer = false, sheetCheck = false, useImportedScanPack = false), old)
         assertEquals("keep", old.diag().first().first)
         assertTrue(old.json().getBoolean("keep"))
+    }
+
+    @Test
+    fun theGridOffersDraggingAPageUnlessSwitchedOff() {
+        // #1057: on by default; text saved before the option existed reads as on
+        assertTrue(ScanLab().gridMove)
+        assertTrue(ScanLab.decode("keep=1").gridMove)
+        val off = ScanLab(gridMove = false)
+        assertEquals(off, ScanLab.decode(off.encode()))
+        assertFalse(off.json().getBoolean("grid_move"))
+    }
+
+    @Test
+    fun scannerScreensMoveUnlessSwitchedOff() {
+        // #1061: on by default; text saved before the option existed reads as on
+        assertTrue(ScanLab().screenMotion)
+        assertTrue(ScanLab.decode("keep=1").screenMotion)
+        val off = ScanLab(screenMotion = false)
+        assertEquals(off, ScanLab.decode(off.encode()))
+        assertFalse(off.json().getBoolean("screen_motion"))
     }
 }

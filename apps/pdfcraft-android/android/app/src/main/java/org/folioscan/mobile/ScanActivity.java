@@ -38,6 +38,8 @@ public final class ScanActivity extends Activity {
   long doc = 0, active = 0;
   String cameraFile = "", pendingPdf = "";
   long receivingDoc, replacePage;
+  /** Pages added from the grid's Insert page go right after this page (#1057); 0 adds them at the end. */
+  long insertAfter;
   int[] replacementLook;
   boolean extractAfterScan = false;
   boolean busy = false;
@@ -102,6 +104,7 @@ public final class ScanActivity extends Activity {
       receivingDoc = b.getLong("receivingDoc");
       cameraFile = b.getString("capture", "");
       replacePage = b.getLong("replacePage");
+      insertAfter = b.getLong("insertAfter");
       replacementLook = b.getIntArray("replacementLook");
       restoredEditor = b.getBundle("editor");
       batch = BatchEditSession.from(b.getBundle("batch"));
@@ -158,6 +161,7 @@ public final class ScanActivity extends Activity {
     b.putLong("receivingDoc", receivingDoc);
     b.putString("capture", cameraFile);
     b.putLong("replacePage", replacePage);
+    b.putLong("insertAfter", insertAfter);
     b.putIntArray("replacementLook",replacementLook);
     b.putInt("docTab", docTab);
     b.putBoolean("extractAfterScan", extractAfterScan);
@@ -184,6 +188,11 @@ public final class ScanActivity extends Activity {
     else finish();
   }
 
+  private ScreenMotion.Host screenHost;
+  private View shownScreen;
+  private String shownKey, nextKey;
+  private int shownDepth, nextDepth, shownPage = -1, nextPage = -1;
+
   @Override public void setContentView(View view) {
     if (Build.VERSION.SDK_INT >= 35) {
       view.setOnApplyWindowInsetsListener((v,insets)->{
@@ -193,7 +202,38 @@ public final class ScanActivity extends Activity {
         return insets;
       });
     }
-    super.setContentView(view);
+    if (screenHost == null) {
+      screenHost = new ScreenMotion.Host(this);
+      super.setContentView(screenHost);
+    }
+    int motion = ScreenMotion.enabled() && ScreenMoves.offered(this)
+        ? ScreenMotion.between(shownKey, shownDepth, shownPage, nextKey, nextDepth, nextPage)
+        : ScreenMotion.NONE;
+    String shownKeyBefore = shownKey;
+    shownKey = nextKey;
+    shownDepth = nextDepth;
+    shownPage = nextPage;
+    nextKey = null;
+    nextDepth = 0;
+    nextPage = -1;
+    View old = shownScreen;
+    shownScreen = view;
+    String from = String.valueOf(shownKeyBefore), to = String.valueOf(shownKey);
+    screenHost.onMoved = (kind, ms, planned, frames) -> ScreenMoves.logMoved(from, to, kind, ms, planned, frames);
+    screenHost.show(view, old, motion);
+    view.requestApplyInsets();
+  }
+
+  /**
+   * Names the screen the next {@link #setContentView} shows (#1061): [key] tells screens apart,
+   * a larger [depth] is further in (grid, page, Crop), [page] is the page shown or -1. A new key
+   * moves in or back; the same key on another page slides sideways; the same key and page (a
+   * rebuild) swaps at once.
+   */
+  void screen(String key, int depth, int page) {
+    nextKey = key;
+    nextDepth = depth;
+    nextPage = page;
   }
 
   int dp(float v) {
@@ -270,10 +310,17 @@ public final class ScanActivity extends Activity {
   }
 
   void addMenu() {
+    addMenu(0);
+  }
+
+  /** Scan or import pages into this document, after page [after] (#1057) or, with 0, at the end. */
+  void addMenu(long after) {
+    insertAfter = 0;
     new AlertDialog.Builder(this)
         .setItems(
             new String[] {ScanActivity.this.getString(R.string.scan_caption_scan_with_camera), ScanActivity.this.getString(R.string.scan_caption_import_images_or_pdf)},
             (dialog, n) -> {
+              insertAfter = after;
               if (n == 0) launchCamera(doc);
               else pickImages(doc);
             })
@@ -507,6 +554,7 @@ public final class ScanActivity extends Activity {
         } else if (result == CameraActivity.RESULT_IMPORT_FILE) pickImages(receivingDoc);
         else {
           replacePage = 0;
+          insertAfter = 0;
           if (doc == 0 && embeddedScan()) finish();
         }
       }
@@ -515,6 +563,7 @@ public final class ScanActivity extends Activity {
     if (result != RESULT_OK || data == null) {
       if (code == EXPORT && !pendingPdf.isEmpty()) {TransferProvider.file(this,pendingPdf).delete();pendingPdf="";}
       replacePage = 0;
+      insertAfter = 0;
       if (doc == 0 && embeddedScan() && (code == IMPORT || code == IMPORT_CERTIFICATE || code == IMPORT_WHITEBOARD)) finish();
       return;
     }
@@ -648,6 +697,8 @@ public final class ScanActivity extends Activity {
     int[] look = replace == 0 ? null : replacementLook;
     replacementLook = null;
     replacePage = 0;
+    long after = replace == 0 ? insertAfter : 0;
+    insertAfter = 0;
     job(
         ScanActivity.this.getString(R.string.scan_caption_adding_pages),
         capturePreview,
@@ -689,6 +740,16 @@ public final class ScanActivity extends Activity {
                 }
               } else {
                 used = store.append(dest, title, files);
+                Store.Page anchor = null;
+                if (after != 0 && used == dest)
+                  for (Store.Page p : store.pages(dest)) if (p.id == after) anchor = p;
+                if (anchor != null) {
+                  // Insert page from the grid (#1057): the new pages go right after the anchor
+                  db.execSQL("UPDATE pages SET ord=ord+? WHERE doc=? AND ord>?", new Object[]{files.size(), dest, anchor.ord});
+                  for (int i = 0; i < files.size(); i++)
+                    db.execSQL("UPDATE pages SET ord=? WHERE doc=? AND file=?", new Object[]{anchor.ord + 1 + i, dest, files.get(i)});
+                  PageOrder.logOrganized("insert", files.size(), store.pages(dest).size());
+                }
                 for (Store.Page p : store.pages(used))
                   if (p.file.equals(files.get(0))) {
                     first = p.id;

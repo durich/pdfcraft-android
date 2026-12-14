@@ -63,6 +63,8 @@ internal fun ScanLabSettings(vm: AppViewModel) {
     SettingsHeader(stringResource(R.string.scan_lab_group_finding))
     // corners that cannot be one sheet of paper are refused (a pile of sheets)
     Sw(R.string.scan_lab_sheet_check, o.sheetCheck) { lab.update(o.copy(sheetCheck = it)) }
+    // a still photo the first page finder is unsure of goes to a second one (#1055)
+    Sw(R.string.scan_lab_second_finder, o.secondFinder) { lab.update(o.copy(secondFinder = it)) }
 
     SettingsHeader(stringResource(R.string.scan_lab_group_borders))
     Sw(R.string.scan_lab_book_gutter, o.bookGutter) { lab.update(o.copy(bookGutter = it)) }
@@ -76,6 +78,8 @@ internal fun ScanLabSettings(vm: AppViewModel) {
     Sw(R.string.scan_lab_magic_pro_finish, o.magicProCrisp) { lab.update(o.copy(magicProCrisp = it)) }
     // Magic Pro's finish sharpens text edges first (#1052)
     Sw(R.string.scan_lab_magic_pro_sharp, o.magicProSharp) { lab.update(o.copy(magicProSharp = it)) }
+    // Shadowed paper loses its colour noise in the portable Magic Pro (#1054)
+    Sw(R.string.scan_lab_magic_pro_shadow_grey, o.magicProShadowGrey) { lab.update(o.copy(magicProShadowGrey = it)) }
     // Markup's eraser: continue lines and patterns, patch by patch (#506)
     Sw(R.string.scan_lab_markup_patch, o.markupPatch) { lab.update(o.copy(markupPatch = it)) }
     // The No Watermark filter (#1043)
@@ -90,6 +94,9 @@ internal fun ScanLabSettings(vm: AppViewModel) {
     Sw(R.string.scan_lab_editor_tabs, o.editorTabs) { lab.update(o.copy(editorTabs = it)) }
     // Edit Text on the page (#1043)
     Sw(R.string.scan_lab_edit_text, o.editText) { lab.update(o.copy(editText = it)) }
+    // drag the one selected page in the document grid to reorder it (#1057)
+    Sw(R.string.scan_lab_grid_move, o.gridMove) { lab.update(o.copy(gridMove = it)) }
+    Sw(R.string.scan_lab_screen_motion, o.screenMotion) { lab.update(o.copy(screenMotion = it)) }
 
     SettingsHeader(stringResource(R.string.scan_lab_group_camera))
     Sw(R.string.scan_lab_capture_card, o.captureCard) { lab.update(o.copy(captureCard = it)) }
