@@ -540,6 +540,19 @@ fn tells_document_attachments_from_comment_attachments() {
 }
 
 #[test]
+fn reader_lines_keep_geometry_separate_across_documents() {
+    let s = MobileSession::new();
+    let a = s.open(text_pdf("Lake"), None).unwrap().id;
+    let b = s.open(text_pdf("Nile"), None).unwrap().id;
+    for (doc, expected) in [(a, "Lake"), (b, "Nile"), (a, "Lake")] {
+        let lines = s.reader_lines(doc, 0).unwrap();
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].text, expected);
+        assert!(lines[0].left < lines[0].right && lines[0].top < lines[0].bottom);
+    }
+}
+
+#[test]
 fn reading_blocks_split_paragraphs_and_map_characters_to_glyphs() {
     let s = MobileSession::new();
     let doc = s.open(text_pdf("First paragraph here.\n\nSecond one follows."), None).unwrap().id;
@@ -605,6 +618,39 @@ fn signs_with_a_digital_id_and_trusts_its_signer() {
     assert_eq!(list["signatures"][0]["modification"], "allowed");
 }
 
+// Exercise an independent RSA signer through the same trust and verification calls as the app.
+#[test]
+fn openssl_rsa_signature_requires_trust_and_intact_page_content() {
+    let session = MobileSession::new();
+    let dir = scratch();
+    let verify = |name: &str, bytes: &[u8]| -> Value {
+        let path = dir.join(name);
+        std::fs::write(&path, bytes).unwrap();
+        let doc = session.open(path.to_string_lossy().into_owned(), None).unwrap().id;
+        serde_json::from_str(&session.execute("sign_list".into(), json!({ "doc": doc }).to_string()).unwrap()).unwrap()
+    };
+
+    let original = include_bytes!("../../../crates/sign/tests/data/openssl-signed.pdf");
+    let untrusted = verify("untrusted.pdf", original);
+    assert_eq!(untrusted["signatures"][0]["status"], "unknown");
+
+    let cert = dir.join("signer.pem");
+    std::fs::write(&cert, include_bytes!("../../../crates/sign/tests/data/rsa.crt.pem")).unwrap();
+    session.execute("sign_trust".into(), json!({ "paths": [cert] }).to_string()).unwrap();
+    let trusted = verify("trusted.pdf", original);
+    assert_eq!(trusted["signatures"][0]["status"], "valid");
+    assert_eq!(trusted["all_valid"], true);
+
+    // Change one byte inside the signed page stream, keeping the PDF offsets valid.
+    let mut edited = original.to_vec();
+    let label = b"Signed by OpenSSL";
+    let at = edited.windows(label.len()).position(|s| s == label).unwrap();
+    edited[at] = b's';
+    let changed = verify("changed.pdf", &edited);
+    assert_eq!(changed["signatures"][0]["status"], "invalid");
+    assert_eq!(changed["all_valid"], false);
+}
+
 /// A form's scripts run through the calls the app makes: filling a field recalculates a scripted
 /// total and returns its alert, and a button's script (from `form_actions`) runs with `js_run`.
 #[test]
@@ -635,6 +681,7 @@ fn form_scripts_run_when_fields_are_filled_and_buttons_pressed() {
     let big = run("form_fill", json!({"doc": doc, "values": {"b": "8"}}));
     assert_eq!(big["alerts"].as_array().map(Vec::len), Some(1), "{big}");
     assert_eq!(big["alerts"][0]["message"], "Big", "{big}");
+    assert_eq!(total(&s).as_deref(), Some("12"), "{big}");
 }
 
 /// Exercise the exact headless route used by the opt-in Android backgrounds panel.
@@ -1612,25 +1659,24 @@ fn a_file_thumbnail_fits_the_asked_size_and_keeps_the_page_shape() {
 }
 
 #[test]
-fn android_no_shadow_preserves_the_colour_ramp_and_treats_uneven_paper() {
+fn android_remove_shadows_is_pdfcraft_s_own_and_treats_uneven_paper() {
     let (w, h) = (48, 36);
     let rgb: Vec<_> =
         (0..h).flat_map(|y| (0..w).flat_map(move |x| [(13 * x + 5 * y) as u8, (5 * x + 7 * y) as u8, (17 * x + 3 * y) as u8])).collect();
-    let actual = crate::scan_folio::folio_filter_rgb(rgb.clone(), w, h, 7).unwrap();
+    let actual = crate::scan_editor::scan_filter_rgb(rgb.clone(), w, h, 7).unwrap();
     let page = pdfcraft_scan::Rgb { width: w, height: h, data: rgb };
-    let reference = pdfcraft_scan::folio_apply(&page, pdfcraft_scan::Look::ShadowBalance, 100).unwrap();
+    let reference = pdfcraft_scan::apply_filter(&page, pdfcraft_scan::Look::ShadowBalance, 100).unwrap();
     assert_eq!(actual, reference);
-    // The original pointer wrapper keeps all source pixels for this scene.
-    assert_eq!(actual, page.data);
+    assert_eq!(actual, pdfcraft_scan::remove_shadows::render(&page.data, w as usize, h as usize).unwrap());
 
     let paper = pdfcraft_scan::Rgb {
         width: 64,
         height: 64,
         data: (0..64).flat_map(|y| (0..64).flat_map(move |x| [((4 * x + 8 * y) % 192 + 32) as u8; 3])).collect(),
     };
-    let treated = crate::scan_folio::folio_filter_rgb(paper.data.clone(), paper.width, paper.height, 7).unwrap();
+    let treated = crate::scan_editor::scan_filter_rgb(paper.data.clone(), paper.width, paper.height, 7).unwrap();
     assert_ne!(treated, paper.data);
-    assert_eq!(treated, pdfcraft_scan::folio_apply(&paper, pdfcraft_scan::Look::ShadowBalance, 100).unwrap());
+    assert_eq!(treated, pdfcraft_scan::apply_filter(&paper, pdfcraft_scan::Look::ShadowBalance, 100).unwrap());
 }
 
 #[test]
@@ -1641,9 +1687,9 @@ fn android_fast_color_ink_and_eco_use_their_distinct_rgb_recipes() {
         height: h,
         data: (0..h).flat_map(|y| (0..w).flat_map(move |x| [(13 * x + 5 * y) as u8, (5 * x + 7 * y) as u8, (17 * x + 3 * y) as u8])).collect(),
     };
-    for (preset, look) in [(-11, pdfcraft_scan::Look::FastMagicColor), (5, pdfcraft_scan::Look::Ink), (8, pdfcraft_scan::Look::Eco)] {
-        let via_android = crate::scan_folio::folio_filter_rgb(page.data.clone(), w, h, preset).unwrap();
-        assert_eq!(via_android, pdfcraft_scan::folio_apply(&page, look, 100).unwrap());
+    for (preset, look) in [(-11, pdfcraft_scan::Look::FastColorBoost), (5, pdfcraft_scan::Look::Ink), (8, pdfcraft_scan::Look::Eco)] {
+        let via_android = crate::scan_editor::scan_filter_rgb(page.data.clone(), w, h, preset).unwrap();
+        assert_eq!(via_android, pdfcraft_scan::apply_filter(&page, look, 100).unwrap());
     }
 }
 

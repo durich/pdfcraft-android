@@ -45,24 +45,18 @@ class EditController internal constructor(private val vm: AppViewModel) {
 
     var editMode by mutableStateOf(io.github.artcraftandroid.pdfcraft.ui.viewer.EditMode.Select)
 
-    /** Each page's paragraphs (0-based page), read when Edit PDF shows the page. */
-    val paragraphs = androidx.compose.runtime.mutableStateMapOf<Int, List<io.github.artcraftandroid.pdfcraft.ui.viewer.Paragraph>>()
-    private var paragraphsGen = -1L
-
     /** The paragraph tapped once (outlined), and the one open in the editor. */
     var editSelection by mutableStateOf<io.github.artcraftandroid.pdfcraft.ui.viewer.Paragraph?>(null)
     var editing by mutableStateOf<io.github.artcraftandroid.pdfcraft.ui.viewer.Paragraph?>(null)
 
     suspend fun loadParagraphs(doc: OpenDocument, page: Int) {
         val eng = vm.engine ?: return
-        if (paragraphsGen != doc.info.generation.toLong()) {
-            paragraphs.clear()
-            paragraphsGen = doc.info.generation.toLong()
-        }
+        val paragraphs = doc.editParagraphs
         if (paragraphs.containsKey(page)) return
         val r = runCatching { eng.tool("text_paragraphs", mapOf("doc" to doc.id, "page" to page + 1)) }.getOrNull() ?: return
         val arr = r.optJSONArray("paragraphs") ?: return
         paragraphs[page] = paragraphsFromJson(page, arr)
+        if (doc.editParagraphs !== paragraphs || vm.document !== doc) return
         editSelection?.takeIf { it.page == page }?.let { sel -> editSelection = paragraphs[page]?.firstOrNull { it.number == sel.number } }
         editing?.takeIf { it.page == page }?.let { sel -> editing = paragraphs[page]?.firstOrNull { it.number == sel.number } }
     }
@@ -88,7 +82,7 @@ class EditController internal constructor(private val vm: AppViewModel) {
             addImageAt(doc, at)
             return
         }
-        val hit = paragraphs[at.page].orEmpty().firstOrNull { p -> at.x in (p.box[0] - 4)..(p.box[2] + 4) && at.y in (p.box[1] - 4)..(p.box[3] + 4) }
+        val hit = doc.editParagraphs[at.page].orEmpty().firstOrNull { p -> at.x in (p.box[0] - 4)..(p.box[2] + 4) && at.y in (p.box[1] - 4)..(p.box[3] + 4) }
         editSelection = hit
         if (hit == null) selectImageAt(doc, at)
     }
@@ -267,21 +261,23 @@ class EditController internal constructor(private val vm: AppViewModel) {
     var pageMenu by mutableStateOf<io.github.artcraftandroid.pdfcraft.ui.viewer.PageMenu?>(null)
 
     /**
-     * A long press where no word is: on a picture, Edit PDF with the picture selected (the
-     * reference's picture menu leads to editing it); elsewhere, the page menu at that point.
+     * A long press where no word is: the page menu at that point. On a picture the menu also
+     * offers Edit image, but nothing is edited until that row is tapped: a long press must
+     * never open Edit PDF by itself, or the next pan of a zoomed page moves the picture (#1129).
      */
     fun longPressPage(doc: OpenDocument, at: PagePoint, screen: androidx.compose.ui.geometry.Offset) {
         val eng = vm.engine ?: return
         vm.viewModelScope.launch {
             val img = imageUnder(doc, at)
-            if (img != null) {
-                vm.enterTool(doc, io.github.artcraftandroid.pdfcraft.ui.viewer.ViewerTool.Edit)
-                if (doc.controller.tool == io.github.artcraftandroid.pdfcraft.ui.viewer.ViewerTool.Edit) editImage = img
-                return@launch
-            }
             val glyphs = runCatching { withContext(eng.commands) { eng.session.glyphCount(doc.id, at.page.toUInt()) } }.getOrDefault(1u)
-            pageMenu = io.github.artcraftandroid.pdfcraft.ui.viewer.PageMenu(doc, at, screen, pageHasText = glyphs > 0u)
+            pageMenu = io.github.artcraftandroid.pdfcraft.ui.viewer.PageMenu(doc, at, screen, pageHasText = glyphs > 0u, image = img)
         }
+    }
+
+    /** The page menu's Edit image: Edit PDF opens with [img] selected, as the user asked. */
+    fun editPictureFromMenu(doc: OpenDocument, img: io.github.artcraftandroid.pdfcraft.ui.viewer.EditImage) {
+        vm.enterTool(doc, io.github.artcraftandroid.pdfcraft.ui.viewer.ViewerTool.Edit)
+        if (doc.controller.tool == io.github.artcraftandroid.pdfcraft.ui.viewer.ViewerTool.Edit) editImage = img
     }
 
     /** Put [img] in [rect] (points): a move or a resize. */

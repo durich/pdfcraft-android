@@ -439,6 +439,24 @@ class DocumentFiles(private val context: Context) {
         } ?: false
     }.getOrDefault(false)
 
+    /**
+     * A file saved through the system Downloads picker can come back under a MediaStore
+     * URI. Only reuse a tab we can still read through its own grant. Keep both descriptors
+     * open while comparing them. Two providers can use the same name, size or row number.
+     * Called on the IO dispatcher.
+     */
+    internal fun downloadTabFor(uri: Uri, tabs: List<String>): Uri? {
+        if (uri.toString() in tabs || existingCopy(uri) != null || isOneVisitCopy(uri)) return null
+        val candidates = resolver.persistedUriPermissions.asSequence()
+            .filter { it.isReadPermission && it.uri.toString() in tabs }
+            .map { it.uri }
+            .filter { isDownloadsDocument(it) && !isOneVisitCopy(it) }
+            .take(9).toList()
+        return matchingDownloadTab(uri, candidates, { resolver.openAssetFileDescriptor(it, "r") }) {
+            it.downloadIdentity()
+        }
+    }
+
     /** Mark [uri]'s working copy as the copy of a file lent for one visit, kept while it is in Recent (#476). */
     fun markOneVisit(uri: Uri) {
         runCatching { File(workDir, sha(uri.toString())).apply { mkdirs() }.let { File(it, ONE_VISIT_MARK).createNewFile() } }
@@ -728,8 +746,11 @@ class DocumentFiles(private val context: Context) {
         }
     }
 
-    /** A copy of [file] under [name] that other apps may read, and its URI. */
+    /** A PDF copy of [file] under [name] that other apps may read, and its URI. */
     fun shareable(file: File, name: String = file.name): Uri = shareableAll(listOf(file to safeName(name))).first()
+
+    /** Non-PDF exports and embedded files keep their actual extension. */
+    fun shareableExport(file: File, name: String): Uri = shareableAll(listOf(file to name)).first()
 
     /**
      * Copies of [files] that other apps may read (a document, pictures of pages), each under its
@@ -739,16 +760,15 @@ class DocumentFiles(private val context: Context) {
      */
     fun shareableAll(files: List<Pair<File, String>>): List<Uri> {
         CacheCleanup.removeOlderThan(shareDir, System.currentTimeMillis() - CacheCleanup.SHARE_KEEP_MS, directoriesOnly = true)
-        val dir = File(shareDir, System.nanoTime().toString())
+        var batch: File? = null
         try {
-            if (!dir.mkdirs()) throw IOException("can't make $dir")
-            return files.map { (file, name) ->
-                val copy = File(dir, name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").ifBlank { file.name })
-                file.copyTo(copy, overwrite = true)
+            val dir = java.nio.file.Files.createTempDirectory(shareDir.toPath(), "batch-").toFile()
+            batch = dir
+            return stageSharedCopies(dir, files).map { copy ->
                 FileProvider.getUriForFile(context, "${context.packageName}.files", copy)
             }
         } catch (e: IOException) {
-            dir.deleteRecursively()
+            batch?.deleteRecursively()
             val full = shareDir.usableSpace < files.sumOf { it.first.length() } + 1024 * 1024
             throw IOException(context.getString(if (full) R.string.files_error_share_no_space else R.string.files_error_share), e)
         }

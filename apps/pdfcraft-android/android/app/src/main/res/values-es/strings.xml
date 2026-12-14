@@ -2297,4 +2297,6 @@
     <string name="scan_sync_turn_on_first">Activa Sincronizar escaneos para guardar una copia de este archivo en una carpeta que elijas.</string>
     <string name="scan_sync_state_synced">Sincronizado</string>
     <string name="scan_sync_state_waiting">Esperando para sincronizar</string>
+    <string name="ui_resize_columns">Arrastra para cambiar el ancho de las columnas</string>
+    <string name="page_menu_edit_image">Editar imagen</string>
 </resources>

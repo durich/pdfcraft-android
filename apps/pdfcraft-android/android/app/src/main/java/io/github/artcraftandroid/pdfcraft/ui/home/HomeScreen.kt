@@ -570,16 +570,26 @@ fun whenLabel(t: Long): String {
 /** A document's first page, or the PDF badge while it draws (or when it can't). */
 @Composable
 fun FileThumb(vm: AppViewModel, path: String?, width: Int, height: Int) {
-    var img by remember(path) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(path) {
-        if (path != null) img = vm.home.thumbnails.load(path)?.asImageBitmap()
+    // drawn at the cell's real pixel size, so it is never scaled up and blurred (#1077)
+    val side = thumbSide(maxOf(width, height) * androidx.compose.ui.platform.LocalDensity.current.density)
+    var img by remember(path, side) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(path, side) {
+        if (path != null) img = vm.home.thumbnails.load(path, side)?.asImageBitmap()
     }
     val c = pdfColors
     Box(Modifier.size(width.dp, height.dp).clip(RoundedCornerShape(4.dp)).background(if (img != null) Color.White else c.surfaceRaised).border(1.dp, c.divider, RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
         val i = img
-        if (i != null) Image(i, null, modifier = Modifier.size(width.dp, height.dp), contentScale = ContentScale.Crop) else PdfBadge((width * 0.55f).toInt())
+        // a wide page (slides, tables) is shown whole rather than cut to its middle and enlarged
+        if (i != null) Image(i, null, modifier = Modifier.size(width.dp, height.dp), contentScale = if (i.width > i.height) ContentScale.Fit else ContentScale.Crop) else PdfBadge((width * 0.55f).toInt())
     }
 }
+
+/**
+ * The longest side, in pixels, a file thumbnail is drawn at for a cell whose longest side is
+ * [cellPx] pixels: half again as large, so a page cropped to the cell's shape still covers it,
+ * in steps of 64 so cells of about the same size share one cached picture (#1077).
+ */
+internal fun thumbSide(cellPx: Float): Int = (((cellPx * 1.5f).toInt() + 63) / 64 * 64).coerceIn(160, 768)
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

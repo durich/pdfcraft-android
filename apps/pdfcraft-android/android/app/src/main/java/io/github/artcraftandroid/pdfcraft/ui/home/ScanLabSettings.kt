@@ -65,28 +65,46 @@ internal fun ScanLabSettings(vm: AppViewModel) {
     Sw(R.string.scan_lab_sheet_check, o.sheetCheck) { lab.update(o.copy(sheetCheck = it)) }
     // a still photo the first page finder is unsure of goes to a second one (#1055)
     Sw(R.string.scan_lab_second_finder, o.secondFinder) { lab.update(o.copy(secondFinder = it)) }
+    val stillEdgesLabel = if (o.secondFinder) R.string.scan_lab_fit_still_edges else R.string.scan_lab_adjust_still_corners
+    Sw(stillEdgesLabel, o.fitStillEdges) { lab.update(o.copy(fitStillEdges = it)) }
+    if (o.fitStillEdges && o.secondFinder) {
+        Sw(R.string.scan_lab_small_sheets, o.smallSheets) { lab.update(o.copy(smallSheets = it)) }
+        Sw(R.string.scan_lab_fast_still_edges, o.fastStillEdges) { lab.update(o.copy(fastStillEdges = it)) }
+    }
 
     SettingsHeader(stringResource(R.string.scan_lab_group_borders))
     Sw(R.string.scan_lab_book_gutter, o.bookGutter) { lab.update(o.copy(bookGutter = it)) }
+    Sw(R.string.scan_lab_book_avoid_print, o.bookAvoidPrint) { lab.update(o.copy(bookAvoidPrint = it)) }
+    Sw(R.string.scan_lab_book_turn_auto, o.bookTurnAuto) { lab.update(o.copy(bookTurnAuto = it)) }
+    Sw(R.string.scan_lab_book_edge_drag, o.bookEdgeDrag) { lab.update(o.copy(bookEdgeDrag = it)) }
+    // book mode: the app's own page-ready networks take the photo (#1113)
+    Sw(R.string.scan_lab_book_ready_net, o.bookReadyNet) { lab.update(o.copy(bookReadyNet = it)) }
 
     SettingsHeader(stringResource(R.string.scan_lab_group_flattening))
-    Sw(R.string.scan_lab_line_flatten, o.lineFlatten) { lab.update(o.copy(lineFlatten = it)) }
 
     SettingsHeader(stringResource(R.string.scan_lab_group_looks))
+    Sw(R.string.scan_lab_finger_print_guard, o.fingerPrintGuard) { lab.update(o.copy(fingerPrintGuard = it)) }
     Sw(R.string.scan_lab_remove_fingers, o.removeFingers) { lab.update(o.copy(removeFingers = it)) }
-    // Magic Pro's last step: white paper, darker print (#1041)
-    Sw(R.string.scan_lab_magic_pro_finish, o.magicProCrisp) { lab.update(o.copy(magicProCrisp = it)) }
-    // Magic Pro's finish sharpens text edges first (#1052)
-    Sw(R.string.scan_lab_magic_pro_sharp, o.magicProSharp) { lab.update(o.copy(magicProSharp = it)) }
-    // Shadowed paper loses its colour noise in the portable Magic Pro (#1054)
-    Sw(R.string.scan_lab_magic_pro_shadow_grey, o.magicProShadowGrey) { lab.update(o.copy(magicProShadowGrey = it)) }
+    // Remove Shadows: a softer white where the page was lit, so thin print reads (#1114)
+    Sw(R.string.scan_lab_shadows_soft_white, o.shadowsSoftWhite) { lab.update(o.copy(shadowsSoftWhite = it)) }
+    Sw(R.string.scan_lab_shadows_speckles, o.shadowsSpeckles) { lab.update(o.copy(shadowsSpeckles = it)) }
+    // Pro Scan's last step: white paper, darker print (#1041)
+    Sw(R.string.scan_lab_pro_scan_finish, o.proScanCrisp) { lab.update(o.copy(proScanCrisp = it)) }
+    // Pro Scan's finish sharpens text edges first (#1052)
+    Sw(R.string.scan_lab_pro_scan_sharp, o.proScanSharp) { lab.update(o.copy(proScanSharp = it)) }
+    // Shadowed paper loses its colour noise in the portable Pro Scan (#1054)
+    Sw(R.string.scan_lab_pro_scan_shadow_grey, o.proScanShadowGrey) { lab.update(o.copy(proScanShadowGrey = it)) }
+    // Pro Scan's light step: printed grey fills stay grey, and a flash's glare is taken away (#1112)
+    Sw(R.string.scan_lab_pro_scan_fills, o.proScanFills) { lab.update(o.copy(proScanFills = it)) }
+    Sw(R.string.scan_lab_pro_scan_glare, o.proScanGlare) { lab.update(o.copy(proScanGlare = it)) }
     // Markup's eraser: continue lines and patterns, patch by patch (#506)
     Sw(R.string.scan_lab_markup_patch, o.markupPatch) { lab.update(o.copy(markupPatch = it)) }
-    // The No Watermark filter (#1043)
-    Sw(R.string.scan_lab_no_watermark, o.noWatermark) { lab.update(o.copy(noWatermark = it)) }
+    // The Remove Watermark filter (#1043)
+    Sw(R.string.scan_lab_remove_watermark, o.removeWatermark) { lab.update(o.copy(removeWatermark = it)) }
     // Markup's Watermark tool (#1043)
     Sw(R.string.scan_lab_markup_watermark, o.markupWatermark) { lab.update(o.copy(markupWatermark = it)) }
     // a picture shared from another app: Enhance's tick opens the document (#1042)
+    Sw(R.string.scan_lab_quick_photo_scan, o.quickPhotoScan) { lab.update(o.copy(quickPhotoScan = it)) }
     Sw(R.string.scan_lab_shared_to_document, o.sharedToDocument) { lab.update(o.copy(sharedToDocument = it)) }
     // a page's own title (#1043)
     Sw(R.string.scan_lab_page_title, o.pageTitle) { lab.update(o.copy(pageTitle = it)) }
@@ -96,12 +114,15 @@ internal fun ScanLabSettings(vm: AppViewModel) {
     Sw(R.string.scan_lab_edit_text, o.editText) { lab.update(o.copy(editText = it)) }
     // drag the one selected page in the document grid to reorder it (#1057)
     Sw(R.string.scan_lab_grid_move, o.gridMove) { lab.update(o.copy(gridMove = it)) }
+    // the grid makes every page whose tile is not its latest result again (#1123)
+    Sw(R.string.scan_lab_grid_remake, o.gridRemake) { lab.update(o.copy(gridRemake = it)) }
     Sw(R.string.scan_lab_screen_motion, o.screenMotion) { lab.update(o.copy(screenMotion = it)) }
+    // Photos opens the photo picker or a gallery app, not the file manager (#1073)
+    Sw(R.string.scan_lab_gallery_picker, o.galleryPicker) { lab.update(o.copy(galleryPicker = it)) }
 
     SettingsHeader(stringResource(R.string.scan_lab_group_camera))
     Sw(R.string.scan_lab_capture_card, o.captureCard) { lab.update(o.copy(captureCard = it)) }
     Sw(R.string.scan_lab_model_camera_bounds, o.modelCameraBounds) { lab.update(o.copy(modelCameraBounds = it)) }
-    Sw(R.string.scan_lab_use_imported_scan_pack, o.useImportedScanPack) { lab.update(o.copy(useImportedScanPack = it)) }
     // a PDF's page edited again in the scanner from the viewer (#513, #877)
     Sw(R.string.scan_lab_edit_viewer, o.editFromViewer) { lab.update(o.copy(editFromViewer = it)) }
 

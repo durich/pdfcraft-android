@@ -14,6 +14,7 @@ def load(name: str, path: str):
 notes = load("release_notes", "verify_android_release_notes.py")
 paths = load("ci_changed_paths", "ci_changed_paths.py")
 signing = load("apk_signing", "verify_android_apk_certificate.py")
+downloads = load("release_downloads", "release_downloads.py")
 
 
 class ReleaseNotesTests(unittest.TestCase):
@@ -34,6 +35,42 @@ class ReleaseNotesTests(unittest.TestCase):
     def test_generated_pr_changelog_not_inside_curated_summary(self):
         src = pathlib.Path("docs/releases/0.0.14-beta.md").read_text()
         self.assertTrue(notes.validate(src + "\n## Merged pull requests\n- PR #8\n", "0.0.14-beta", "14012"))
+
+
+class DownloadsTableTests(unittest.TestCase):
+    """The Downloads table every release's notes open with, laid out like RustDesk's pages."""
+
+    def test_one_row_per_processor_linking_apk_checksum_and_build(self):
+        text = downloads.downloads("MohamedRef/pdfcraft-android", "v2026.12.15", "2026.12.15",
+                                   "2026120152", "2026120151")
+        base = "https://github.com/MohamedRef/pdfcraft-android/releases/download/v2026.12.15/"
+        self.assertTrue(text.startswith("## Downloads\n"))
+        rows = [line for line in text.splitlines() if line.startswith("| Android")]
+        self.assertEqual(2, len(rows))
+        self.assertIn("ARM64 (arm64-v8a)", rows[0])
+        self.assertIn(f"[pdfcraft-android-2026.12.15.apk]({base}pdfcraft-android-2026.12.15.apk)", rows[0])
+        self.assertIn(f"({base}pdfcraft-android-2026.12.15.apk.sha256)", rows[0])
+        self.assertIn("2026.12.15 (2026120152)", rows[0])
+        self.assertIn("32-bit ARM (armeabi-v7a)", rows[1])
+        self.assertIn(f"({base}pdfcraft-android-2026.12.15-armeabi-v7a.apk)", rows[1])
+        self.assertIn("2026.12.15 (2026120151)", rows[1])
+
+    def test_missing_files_are_named(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as dist:
+            for name in ("pdfcraft-android-1.apk", "pdfcraft-android-1.apk.sha256",
+                         "pdfcraft-android-1-armeabi-v7a.apk"):
+                (pathlib.Path(dist) / name).write_text("x")
+            self.assertEqual(["pdfcraft-android-1-armeabi-v7a.apk.sha256"], downloads.missing(dist, "1"))
+
+    def test_publish_puts_the_table_under_the_title(self):
+        text = (WORKFLOWS / "android-update.yml").read_text()
+        publish = text[text.index("\n  publish-release:"):]
+        self.assertIn('scripts/release_downloads.py "$GH_REPO" "$tag" "$version" "$build" "$build32" dist', publish)
+        self.assertIn('head -n 1 "$curated_notes"', publish)
+        self.assertLess(publish.index("release_downloads.py"), publish.index("## Source and verification"))
+        # The curated notes are validated before the table goes in.
+        self.assertLess(publish.index("verify_android_release_notes.py"), publish.index("release_downloads.py"))
 
 
 class SigningTests(unittest.TestCase):
@@ -88,7 +125,7 @@ class WorkflowGateTests(unittest.TestCase):
             "dump badging",
             'test "$build" = "$expected_build"',
             "scripts/verify_android_release_notes.py",
-            'release_title="PdfCraft $release_label"',
+            'release_title="PdfCraft $release_label ($build)"',
             '--title "$release_title"',
             "needs: [repo-checks, rust-tests, rust-scan, rust-checks, android-tests]",
         ):
@@ -101,6 +138,25 @@ class WorkflowGateTests(unittest.TestCase):
         text = (WORKFLOWS / "android-update.yml").read_text()
         self.assertIn('tag="v$version"', text)
         self.assertIn('apk="dist/pdfcraft-android-$version.apk"', text)
+
+    def test_experimental_32bit_apk_is_built_verified_and_published(self):
+        # Issue #1090: an armeabi-v7a APK next to the arm64 one, its own asset name (the updaters
+        # before #1090 take only pdfcraft-android-<version>.apk) and build number base*10+1.
+        text = (WORKFLOWS / "android-update.yml").read_text()
+        sign = text[text.index("\n  signed-apk:"):text.index("\n  publish-release:")]
+        # one matrix job per ABI builds its APK under the name publish-release expects
+        self.assertIn("- abi: arm64-v8a\n            rust: aarch64-linux-android\n            suffix: ''", sign)
+        self.assertIn("- abi: armeabi-v7a\n            rust: armv7-linux-androideabi\n            suffix: '-armeabi-v7a'", sign)
+        self.assertIn('"-Ppdfcraft.abis=$ABI"', sign)
+        self.assertIn('dist/pdfcraft-android-$version$SUFFIX.apk', sign)
+        self.assertIn("native-code: '$abi'", sign)
+        self.assertIn("name: pdfcraft-custom-signed-apk-${{ matrix.abi }}", sign)
+        publish = text[text.index("\n  publish-release:"):]
+        self.assertIn('pattern: pdfcraft-custom-signed-apk-*\n          merge-multiple: true', publish)
+        self.assertIn('apk32="dist/pdfcraft-android-$version-armeabi-v7a.apk"', publish)
+        self.assertIn('sha256sum -c "$apk32.sha256"', publish)
+        self.assertIn('test "$build32" = "$((base_code * 10 + 1))"', publish)
+        self.assertIn('"$apk" "$apk.sha256" "$apk32" "$apk32.sha256"', publish)
 
     def test_no_workflow_runs_on_pushed_tags(self):
         import re
@@ -129,6 +185,24 @@ class WorkflowGateTests(unittest.TestCase):
                     continue
                 self.assertRegex(ref, r"^[0-9a-f]{40}$", f"{name}: {action}@{ref}")
 
+    def test_robolectric_sdks_are_saved_only_by_successful_main_tests(self):
+        text = (WORKFLOWS / "android-update.yml").read_text()
+        job = text.split("\n  android-tests:", 1)[1].split("\n  merge-gate:", 1)[0]
+        path = "path: ~/.m2/repository/org/robolectric/android-all-instrumented"
+        self.assertEqual(2, text.count(path))
+        restore, tests = job.split("      - name: Run Android JVM unit tests", 1)
+        self.assertIn("uses: actions/cache/restore@", restore)
+        self.assertIn(path, restore)
+        self.assertIn("hashFiles('apps/pdfcraft-android/android/gradle/libs.versions.toml'", restore)
+        before, save = tests.split("      - name: Save Robolectric SDKs", 1)
+        self.assertIn("testDebugUnitTest", before)
+        self.assertIn("lintDebug", before)
+        self.assertIn("if: github.event_name == 'push' && github.ref == 'refs/heads/main' && "
+                      "steps.robolectric.outputs.cache-hit != 'true'\n", save)
+        self.assertIn("uses: actions/cache/save@", save)
+        self.assertIn(path, save)
+        self.assertIn("key: ${{ steps.robolectric.outputs.cache-primary-key }}", save)
+
     def test_signing_key_is_decoded_after_the_cache_restores(self):
         # Only android-update.yml may hold the release key; decode it after the third-party cache action.
         holders = {name for name, text in workflow_texts().items() if "PDFCRAFT_KEYSTORE_BASE64" in text}
@@ -136,6 +210,9 @@ class WorkflowGateTests(unittest.TestCase):
         text = (WORKFLOWS / "android-update.yml").read_text()
         job = text[text.index("\n  signed-apk:"):text.index("\n  publish-release:")]
         self.assertLess(job.index("uses: Swatinem/rust-cache"), job.index("base64 -d"))
+        self.assertLess(job.index("uses: gradle/actions/setup-gradle"), job.index("base64 -d"))
+        # nothing the signing job builds goes back into the shared Gradle cache
+        self.assertIn("cache-read-only: true", job)
 
 
     def test_main_pushes_never_cancel_each_other(self):
@@ -207,6 +284,63 @@ class ChangedPathsTests(unittest.TestCase):
             body = text[start:start + 1 + nxt.start()]
             self.assertIn("needs: [changes]", body, job)
             self.assertRegex(body, r"if: needs\.changes\.outputs\.(rust|android) == 'true'", job)
+
+class GradleDownloadRetries(unittest.TestCase):
+    """Exercise the wrapper with the short console output Gradle prints in CI."""
+
+    def run_wrapper(self, errors, *, stale=False, reported=None):
+        import os
+        import subprocess
+        import tempfile
+        import xml.etree.ElementTree as ET
+
+        script = pathlib.Path(__file__).resolve().with_name("gradle_with_network_retries.sh")
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            reports = root / "app/build/test-results/testDebugUnitTest"
+            reports.mkdir(parents=True)
+            suite = ET.Element("testsuite")
+            for error in errors:
+                message = "Failed to fetch maven artifact org.robolectric:android-all-instrumented"
+                failure = ET.SubElement(ET.SubElement(suite, "testcase"), "failure", message=message)
+                failure.text = (
+                    f"Caused by: java.io.IOException: Server returned HTTP response code: {error} "
+                    "for URL: https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/sdk.jar"
+                )
+                if error == "assertion":
+                    failure.set("message", "expected 4, got 5")
+                    failure.text = "java.lang.AssertionError"
+            fixture = root / "report.xml"
+            ET.ElementTree(suite).write(fixture)
+            if stale:
+                old = reports / "TEST-old.xml"
+                fixture.rename(old)
+                os.utime(old, (1, 1))
+            (root / "sleep").write_text("#!/bin/sh\nexit 0\n")
+            (root / "sleep").chmod(0o755)
+            (root / "gradle").write_text(
+                "if [ -e attempted ]; then exit 0; fi\n"
+                "touch attempted\n"
+                "if [ -f report.xml ]; then cp report.xml app/build/test-results/testDebugUnitTest/TEST-sdk.xml; fi\n"
+                "echo 'java.lang.AssertionError at MavenArtifactFetcher.java:129'\n"
+                f"echo '60 tests completed, {len(errors) if reported is None else reported} failed'\n"
+                "exit 17\n"
+            )
+            return subprocess.run(
+                ["bash", str(script), "bash", "gradle"], cwd=root,
+                env={**os.environ, "PATH": folder + os.pathsep + os.environ["PATH"]},
+                capture_output=True, timeout=10,
+            ).returncode
+
+    def test_retries_when_all_failures_are_transient_sdk_downloads(self):
+        self.assertEqual(0, self.run_wrapper([429, 503]))
+
+    def test_does_not_retry_real_or_unexplained_test_failures(self):
+        self.assertEqual(17, self.run_wrapper([429, "assertion"]))
+        self.assertEqual(17, self.run_wrapper([404]))
+        self.assertEqual(17, self.run_wrapper([429], reported=2))
+        self.assertEqual(17, self.run_wrapper([429], stale=True))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -486,7 +486,7 @@ fun BoxScope.EditOverlay(vm: AppViewModel, doc: OpenDocument) {
         return
     }
     val pages = doc.viewer.visiblePages()
-    LaunchedEffect(pages, doc.info.generation) { for (p in pages) vm.editor.loadParagraphs(doc, p) }
+    LaunchedEffect(doc, pages, doc.info.generation) { for (p in pages) vm.editor.loadParagraphs(doc, p) }
     val accent = pdfColors.accent
     val selected = vm.editor.editSelection
     val editing = vm.editor.editing
@@ -494,7 +494,7 @@ fun BoxScope.EditOverlay(vm: AppViewModel, doc: OpenDocument) {
         val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
         // with a paragraph or picture selected, the reference shows only that one's outline
         if (selected == null && vm.editor.editImage == null) for (p in pages) {
-            for (para in vm.editor.paragraphs[p].orEmpty()) {
+            for (para in doc.editParagraphs[p].orEmpty()) {
                 val a = doc.viewer.pageToScreen(p, para.box[0], para.box[1])
                 val b = doc.viewer.pageToScreen(p, para.box[2], para.box[3])
                 drawRect(accent.copy(alpha = 0.6f), topLeft = Offset(a.x - 3f, a.y - 3f), size = Size(b.x - a.x + 6f, b.y - a.y + 6f), style = Stroke(width = 1.dp.toPx(), pathEffect = dash))
@@ -830,7 +830,7 @@ private fun ImageMenu(vm: AppViewModel, doc: OpenDocument, img: EditImage) {
         MenuItem(stringResource(R.string.edit_turn_right)) { close(); vm.editor.turnImage(doc, img, 1) }
         MenuItem(stringResource(R.string.edit_image_rotate_by)) { close(); vm.editor.imageEdit.rotating = img }
     }
-    MenuDropdown(LucideIcons.Layers, stringResource(R.string.edit_image_arrange)) { close ->
+    MenuDropdown(LucideIcons.BringToFront, stringResource(R.string.edit_image_arrange)) { close ->
         for (ar in Arrange.entries) MenuItem(stringResource(ar.label)) { close(); vm.arrangeImage(doc, img, ar) }
     }
     MenuDropdown(LucideIcons.Ellipsis, stringResource(R.string.edit_image_more)) { close ->

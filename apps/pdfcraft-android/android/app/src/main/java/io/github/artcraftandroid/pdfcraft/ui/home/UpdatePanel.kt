@@ -154,7 +154,7 @@ internal fun UpdatePanel(showTitle: Boolean = true) {
                 Text(update.notes.take(1000), color = colors.textSecondary, fontSize = 13.sp)
             }
             TextButton(onClick = {
-                uriHandler.openUri("https://github.com/durich/pdfcraft-android/releases/tag/v${update.version}")
+                uriHandler.openUri("https://github.com/MohamedRef/pdfcraft-android/releases/tag/v${update.version}")
             }) {
                 Text(stringResource(R.string.updater_release_details), color = colors.accent)
             }
@@ -263,10 +263,16 @@ internal object UpdaterState {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     var needsInstallPermission by mutableStateOf(false)
 
-    /** Off in the Google Play build: Play updates the app, and its policy forbids any other way. */
-    val enabled: Boolean get() = !io.github.artcraftandroid.pdfcraft.BuildConfig.PLAY_STORE
-
     private fun prefs(context: Context) = context.getSharedPreferences("updater", Context.MODE_PRIVATE)
+
+    private var installedByStore: Boolean? = null
+
+    /**
+     * False in the Google Play build, which Play updates, and when F-Droid installed PdfCraft (#1110):
+     * F-Droid updates it, so it never checks or downloads.
+     */
+    fun enabled(context: Context): Boolean = !io.github.artcraftandroid.pdfcraft.BuildConfig.PLAY_STORE &&
+        !(installedByStore ?: storeUpdates(installerPackage(context.applicationContext)).also { installedByStore = it })
 
     /** Whether PdfCraft looks for an update once a day when it opens (#193); on unless turned off. */
     fun autoCheckOn(context: Context) = prefs(context).getBoolean("autoCheck", true)
@@ -276,7 +282,7 @@ internal object UpdaterState {
     /** At most once a day, and only when the switch is on: a quiet check whose only sign is an update found. */
     fun autoCheck(context: Context, now: Long = System.currentTimeMillis()) {
         val app = context.applicationContext
-        if (!enabled || !autoCheckOn(app) || candidate != null || !autoCheckDue(prefs(app).getLong("lastCheck", 0L), now)) return
+        if (!enabled(app) || !autoCheckOn(app) || candidate != null || !autoCheckDue(prefs(app).getLong("lastCheck", 0L), now)) return
         check(app, quiet = true)
     }
 
@@ -292,8 +298,8 @@ internal object UpdaterState {
 
     /** Look for a newer release; [quiet] (the daily check) leaves the message alone. */
     fun check(context: Context, quiet: Boolean = false) {
-        if (!enabled || checking || downloading) return
         val app = context.applicationContext
+        if (!enabled(app) || checking || downloading) return
         checking = true
         if (!quiet) message = null
         prefs(app).edit().putLong("lastCheck", System.currentTimeMillis()).apply()

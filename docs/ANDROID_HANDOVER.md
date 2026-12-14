@@ -11,6 +11,20 @@
 
 - The Rust engine moves from upstream v0.23.0 to v0.23.2 (v0.23.1 included), craft-libs `0a6e42b8` to `9888a585`, the first sync made with `scripts/sync_upstream_engine.py`: 22 files taken, 3 merged cleanly, no conflicts, all Android adaptations kept. Details: [`ANDROID_ENGINE_0.23.2_UPGRADE.md`](ANDROID_ENGINE_0.23.2_UPGRADE.md).
 - Not yet run on a phone with these changes.
+## CURRENT STATE — 2026-12-12
+
+- Engine: upstream PdfCraft v0.23.0 ([`ANDROID_ENGINE_0.23.0_UPGRADE.md`](ANDROID_ENGINE_0.23.0_UPGRADE.md)). Upstream v0.23.2 is out; whether to sync is #1025.
+- Release target: 2026.12.13 (2026120132), stable channel. Next release: 2026.12.14.
+- APKs: each release publishes the main `arm64-v8a` APK (`pdfcraft-android-<version>.apk`, build `base*10+2`) and, since #1090, an **experimental** 32-bit `armeabi-v7a` APK (`pdfcraft-android-<version>-armeabi-v7a.apk`, build `base*10+1`), each with a `.sha256`. The in-app updater offers each install only its own ABI's asset. Release notes' Installing section names both; their Known limits say the 32-bit APK has a smaller memory space (very large books, big saves and the scanner's models fail sooner) and has not run on a real 32-bit phone unless a document says so.
+- Scanner: the scanner in `io.github.artcraftandroid.pdfcraft.scanner` (app code under `apps/pdfcraft-android/android/app/src/main/java/io/github/artcraftandroid/pdfcraft/scanner`, Rust in `apps/pdfcraft-android/scan`). The old Compose scanner was deleted in #898, and its tracking issue #286 was closed on 2026-11-30; it stays only as history. Scanner state and rules: [`ANDROID_SCAN_HANDOVER.md`](ANDROID_SCAN_HANDOVER.md).
+- Languages (2026-12-11): English and Arabic ship; new languages are welcome and need only a `res/values-<code>` folder, which the build adds to Settings by itself (`BuildConfig.LANGUAGES`). Guide and rules: [`TRANSLATING.md`](TRANSLATING.md); agent rules in `AGENTS.md`.
+- Sections below are newest first within each kind, and record what was true on their date.
+
+## Android signature verification (#1028)
+
+- The Android build uses RustCrypto `rsa` 0.10.0 for public-key verification. Private-key operations still use `aws-lc-rs`. This change leaves the APK signing identity and the F-Droid recipe untouched.
+- The pinned `craft-libs` revision requires the RSA release candidate. The local `vendor/craft-pkcs7` copy uses the same revision recorded in `android-engine-source.json`, with standalone manifest fields and the stable `PublicKey` type name. The upstream blob hashes and adaptations are in `android-engine-provenance-lock.json`.
+- When the shared upstream revision supports stable RSA, restore the git dependency in `crates/sign`, remove this copy and its provenance and notice entries, and refresh the lockfile. Check the Android dependency tree for both ABIs, run the signature and Android tests (including the OpenSSL fixture and tamper check), and compare the unsigned builds again.
 
 ## ENGINE v0.23.0 — 2026-11-30
 
@@ -23,17 +37,76 @@
 - The Rust engine moves from upstream v0.20.0 to v0.21.1 (v0.21.0 included). Method, conflicts, new adaptations and tools: [`ANDROID_ENGINE_0.21.1_UPGRADE.md`](ANDROID_ENGINE_0.21.1_UPGRADE.md). Owner chose to ship it in the next release.
 - Not yet run on a phone. Before calling it good: open timings on the large test PDF against 0.0.24-beta's, S Pen ink and eraser, SAF write-back, and an install-over upgrade.
 
-## DOCUMENT SCANNER — 2026-11-12 (history: this rebuild was replaced by the `org.folioscan` scanner, the old one deleted in #898, #286 closed 2026-11-30)
+## DOCUMENT SCANNER — 2026-11-12 (history: this rebuild was replaced by the current scanner, the old one deleted in #898, #286 closed 2026-11-30)
 
 - The scanner was being rebuilt under tracking issue #286 (`Scan S01`–`S22`). Its own handover is [`ANDROID_SCAN_HANDOVER.md`](ANDROID_SCAN_HANDOVER.md): the state of every issue, the remaining work in order, the rules, and what was learned. Read that file for scanner work; this one does not repeat it.
 - Merged so far: the `pdfcraft-scan` crate and single-pass pipeline (#331, #346), the Auto look (#346), true proportions (#353), edge refinement (#356), 1-bit black and white (#359), the detector network (#360), Flatten page (#365), testing options and kept scans (#367), upright pages (#370), grain and sharpening (#373), the native preview (#376).
 - **The scanner has run on the owner's phone since 13 November 2026** (0.0.27 and 0.0.28-beta, SM-S928B); what his logs showed is in [`ANDROID_SCAN_HANDOVER.md`](ANDROID_SCAN_HANDOVER.md#1a-what-has-run-on-the-owners-phone). He tests with the options and kept scans described in [`ANDROID_SCAN_TESTING.md`](ANDROID_SCAN_TESTING.md). Release 0.0.25-beta (25012) is the first to contain it.
 
+## RELEASE 2026.12.13 (2026120132) — 2026-12-12
+
+- The device list uses the provider authority and document ID together (#1125). Distinct providers can reuse IDs. Overlapping folders from a single provider still list a file once.
+- The ARM64 build is 2026.12.13 (2026120132). Experimental 32-bit ARM is 2026.12.13 (2026120131). The package and signer are unchanged. The release title includes the verified ARM64 build number.
+- Two identity tests and a JVM fixture with two synthetic providers covered matching IDs and overlapping folders. No physical phone test.
+
+## RELEASE 2026.12.12 (2026120122) — 2026-12-12 (the owner asked to push the finished scan work and release it: "it's ok just push")
+
+- Release PR publishes `2026.12.12` / ARM64 build `2026120122` (`pdfcraft.versionCode=202612012`), and the experimental 32-bit build `2026120121`, same package ID and signer, stable channel. Trigger matches only `chore(release): publish 2026.12.12 (2026120122)`.
+- Included since 2026.12.11: #1112 Pro Scan retrained on phone photos (grain and texture dots, coloured pens, grey fills, flash glare); #1113 book auto-capture with the app's own page-ready networks (`scan-book-ready.onnx`); #1114 Remove Shadows keeps thin print where the page was lit; #1086 per-page Undo and Redo; #1087 (#1078) reading spot kept on swipe-away; #1088 (#1079) the not-in-your-files notice once; #1091 (#1089) standing pens and one icon per tool; #1092 (#1090) experimental 32-bit APK; #1094 (#1093) Scanner database opened once on a fresh install; #1096 (#1095) Studio tablet layout; #1098 (#1097) viewer bottom bar icons; #1101 (#1100) Draw bar captions with a large font; #1103 (#1102) Home tile colours; #1104 (#1099) multi-page drag; #1106 hand icon 5% smaller; #1107 (#1105) Themed icon; #1108 and #1109 README.
+- #1112, #1113 and #1114 were measured on the host on held-out photos and videos; the UI changes were tried on emulators. None run on a phone, and the 32-bit APK has not run on a real 32-bit phone. Next release: 2026.12.13.
+
+## RELEASE 2026.12.11 (2026120112) — 2026-12-10 (the owner asked: "ادمج الجاهز على طول وصلح واعمل ريليز لو كله تمام")
+
+- Release PR publishes `2026.12.11` / ARM64 build `2026120112` (`pdfcraft.versionCode=202612011`), same package ID and signer, stable channel. Trigger matches only `chore(release): publish 2026.12.11 (2026120112)`.
+- Included since 2026.12.10: #1083 (#1077) Home thumbnails drawn from the same source the viewer opens, sharp at the cell's size, tab row sticky; #1082 (#1081) Remove fingers fills a finger beside print and keeps the print; #1084 (#1080) the scanner's models are prepared before a reopened scan is flattened or enhanced.
+- #1083 tried on an emulator; #1082 and #1084 measured on the host on the owner's photos and log. None run on a phone. Next release: 2026.12.12.
+
+## RELEASE 2026.12.10 (2026120102) — 2026-12-10 (the owner asked: "ريليز جديد بقا")
+
+- Release PR publishes `2026.12.10` / ARM64 build `2026120102` (`pdfcraft.versionCode=202612010`), same package ID and signer, stable channel. Trigger matches only `chore(release): publish 2026.12.10 (2026120102)`.
+- Included since 2026.12.9: #1074 (#1073) Photos opens the system photo picker or a gallery app instead of the file manager; #1075 a flattened page is flattened and enhanced once, then only read.
+- #1074 was tried on an emulator only; #1075 has unit tests only. Next release: 2026.12.11.
+
+## RELEASE 2026.12.9 (2026120092) — 2026-12-10 (the owner asked: "اعمل push لكل حاجة للريبو العام … وخليه يعملي ريليز جديد على جيتهب")
+
+- Release PR from the terminal, one commit squash-merged as `chore(release): publish 2026.12.9 (2026120092)`, which the one-time trigger signs and publishes. `pdfcraft.versionCode=202612009`, same package ID and signer, stable channel.
+- Included since 2026.12.8: PdfCraft's own Pro Scan and Color Boost networks and a from-scratch Remove Shadows; a fine-tuned page-corner network; the page route for the Curved crop and book leaves; the imported scanner pack and OpenCV removed; the scanner's package, Rust names and looks renamed, with stored data moved by `StoredNames` (see [`ANDROID_SCAN_HANDOVER.md`](ANDROID_SCAN_HANDOVER.md)).
+- Measured on a Mac only (1621 Rust tests, 1274 Android unit tests, a debug APK). Not tried on a phone. Next release: 2026.12.10.
+
+## RELEASE 2026.12.8 (2026120082) — 2026-12-07 (the owner asked: "ريليز بقا")
+
+- Release PR publishes `2026.12.8` / ARM64 build `2026120082` (`pdfcraft.versionCode=202612008`), same package ID and signer, stable channel. Trigger matches only `chore(release): publish 2026.12.8 (2026120082)`.
+- Included since 2026.12.7: #1070 (#1069) folders for scans and optional sync to a picked folder (SAF, off by default; runs on opening the Scanner tab or Sync now).
+- Open issues at release: #1041 (Pro Scan, owner's phone check), #1025, #1026, #1028.
+- Sync was tried only on an emulator with a local folder, not on a phone or a real cloud provider. Next release: 2026.12.9.
+
+## RELEASE 2026.12.7 (2026120072) — 2026-12-07 (the owner asked: "اعمل اصدار ليه")
+
+- Release PR publishes `2026.12.7` / ARM64 build `2026120072` (`pdfcraft.versionCode=202612007`), same package ID and signer, stable channel. Trigger matches only `chore(release): publish 2026.12.7 (2026120072)`.
+- Included since 2026.12.6: #1067 (#1066) Remove fingers finds a thumb on paper tinted warm by sunlit sand.
+- Open issues at release: #1041 (Pro Scan, owner's phone check), #1025, #1026, #1028.
+- Not tried on a phone or tablet. Next release: 2026.12.8.
+
+## RELEASE 2026.12.6 (2026120062) — 2026-12-07 (owner rule: no test APKs, one release after all work is done)
+
+- Release PR publishes `2026.12.6` / ARM64 build `2026120062` (`pdfcraft.versionCode=202612006`), same package ID and signer, stable channel. Trigger matches only `chore(release): publish 2026.12.6 (2026120062)`.
+- Included since 2026.12.5: #1063 (#1062) drag glide in the scanner grid, #1064 (#1061) screen moves in the scanner and the app.
+- Open issues at release: #1041 (Pro Scan, owner's phone check), #1025, #1026, #1028.
+- Nothing in it was tried on a phone or tablet. Next release: 2026.12.7.
+
+## RELEASE 2026.12.5 (2026120052) — 2026-12-07 (the owner asked for a new release once all finished work was merged)
+
+- Release PR publishes `2026.12.5` / ARM64 build `2026120052` (`pdfcraft.versionCode=202612005`), same package ID and signer, stable channel. Trigger matches only `chore(release): publish 2026.12.5 (2026120052)`.
+- Included since 2026.12.4: #1053 (#1052) Pro Scan sharper text edges, #1056 (#1054) no colour speckles in shadow, #1058 (#1057) drag to reorder and Organize pages in the scanner grid, #1059 (#1055) DocAligner second page finder for still photos (+~2.5 MB).
+- GitHub Actions was off on 2026-12-06; #1056 and #1058 got their first runs on 2026-12-07 (dispatch plus a PR edit for the title check, then a main merge for the Merge gate).
+- Open issues at release: #1041 (Pro Scan, owner's phone check), #1025, #1026, #1028.
+- Nothing in it was tried on a phone or tablet. Next release: 2026.12.6.
+
 ## RELEASE 2026.12.4 (2026120042) — 2026-12-05 (the owner asked: "اعمل ريليز لو كله تمام")
 
 - Release PR publishes `2026.12.4` / ARM64 build `2026120042` (`pdfcraft.versionCode=202612004`), same package ID and signer, stable channel. Trigger matches only `chore(release): publish 2026.12.4 (2026120042)`.
-- Included since 2026.12.3: #1040 (#1039) Adjust screen crash, #1044 (#1042) shared picture opens the document and Gallery in one tap, #1045 (refs #1041) Magic Pro white paper and darker print, #1046 No Watermark filter, #1047 Markup Watermark, #1048 Page Title, #1049 editor tabs, #1050 Edit Text (#1046-#1050 close #1043).
-- Open issues at release: #1041 (Magic Pro result waits for the owner's phone check), #1025, #1026, #1028.
+- Included since 2026.12.3: #1040 (#1039) Adjust screen crash, #1044 (#1042) shared picture opens the document and Gallery in one tap, #1045 (refs #1041) Pro Scan white paper and darker print, #1046 Remove Watermark filter, #1047 Markup Watermark, #1048 Page Title, #1049 editor tabs, #1050 Edit Text (#1046-#1050 close #1043).
+- Open issues at release: #1041 (Pro Scan result waits for the owner's phone check), #1025, #1026, #1028.
 - Nothing in it was tried on a phone or tablet. Next release: 2026.12.5.
 
 ## RELEASE 2026.12.3 (2026120032) — 2026-12-05 (the owner asked: "release stable after all fijnishes")

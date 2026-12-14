@@ -2,4 +2,5 @@
 <!-- PdfCraft's Spanish translation. The English original is values/strings_scan_auto_look.xml. -->
 <resources>
     <string name="scan_lab_remove_fingers">Quitar los dedos en el borde de la página</string>
+    <string name="scan_lab_finger_print_guard">Proteger las ilustraciones impresas al eliminar los dedos</string>
 </resources>

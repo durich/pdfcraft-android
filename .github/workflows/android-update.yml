@@ -164,8 +164,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          # Gradle downloads, wrapper and build cache, keyed on the Gradle files
-          cache: gradle
+      # Caches Gradle User Home (open-source "basic" provider) and writes the job summary table of
+      # each Gradle build: root project, tasks, Gradle version, outcome. Pull requests read the cache
+      # main saves.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
       - name: Install Rust, cargo-ndk, Android SDK and NDK
         run: |
           rustup toolchain install
@@ -174,6 +178,13 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: issue55-android-tests
+      # Robolectric fetches the instrumented Android SDKs at test time, outside Gradle User Home.
+      - name: Restore Robolectric SDKs
+        id: robolectric
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-sdk-v1-${{ runner.os }}-${{ hashFiles('apps/pdfcraft-android/android/gradle/libs.versions.toml', 'apps/pdfcraft-android/android/app/build.gradle.kts') }}
       - name: Run Android JVM unit tests
         working-directory: apps/pdfcraft-android/android
         run: bash "$GITHUB_WORKSPACE/scripts/gradle_with_network_retries.sh" ./gradlew testDebugUnitTest "-Ppdfcraft.abis=arm64-v8a" --no-daemon --stacktrace
@@ -208,6 +219,12 @@ jobs:
           name: screen-pictures
           path: apps/pdfcraft-android/android/app/build/screenshots/
           if-no-files-found: error
+      - name: Save Robolectric SDKs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.robolectric.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: ${{ steps.robolectric.outputs.cache-primary-key }}
 
   # Branch protection should require this single non-skippable PR status check.
   # A test job may be skipped only when the Changed paths job said this change does not need it
@@ -254,19 +271,33 @@ jobs:
             [ "$ANDROID_NEEDED" = true ] || echo '- Android JVM job skipped: this change touches no file it builds or tests.'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # One job per ABI, side by side (a "Matrix: signed-apk" group in the run graph): the arm64-v8a APK
+  # and the experimental 32-bit armeabi-v7a one (#1090). publish-release takes both.
   signed-apk:
-    name: Build and verify signed ARM64 APK
-    # One-time owner-approved 2026.12.4 (2026120042) release on the exact squash-merge commit.
+    name: Signed APK (${{ matrix.abi }})
+    # One-time owner-approved 2026.12.15 (2026120152) release on the exact squash-merge commit.
     # Keep manual dispatch for all other batches; normal main pushes never sign.
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' &&
-      startsWith(github.event.head_commit.message, 'chore(release): publish 2026.12.4 (2026120042)')))
+      startsWith(github.event.head_commit.message, 'chore(release): publish 2026.12.15 (2026120152)')))
     needs: [repo-checks, rust-tests, rust-scan, rust-checks, android-tests]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            rust: aarch64-linux-android
+            suffix: ''
+            cache: issue55-android-release
+          - abi: armeabi-v7a
+            rust: armv7-linux-androideabi
+            suffix: '-armeabi-v7a'
+            cache: issue1090-android-release-armeabi-v7a
     concurrency:
-      # One signed publication at a time across runs; never cancel one in progress.
-      group: android-publish
+      # One signed build per ABI at a time across runs; never cancel one in progress.
+      group: android-publish-${{ matrix.abi }}
       cancel-in-progress: false
     permissions:
       contents: write  # publish an already signed and verified APK only from main
@@ -279,9 +310,9 @@ jobs:
         run: |
           set -euo pipefail
           prop=apps/pdfcraft-android/android/gradle.properties
-          grep -Fxq 'pdfcraft.version=2026.12.4' "$prop"
-          grep -Fxq 'pdfcraft.versionCode=202612004' "$prop"
-          echo 'Exact approved 2026.12.4 (2026120042) release properties verified.' >> "$GITHUB_STEP_SUMMARY"
+          grep -Fxq 'pdfcraft.version=2026.12.15' "$prop"
+          grep -Fxq 'pdfcraft.versionCode=202612015' "$prop"
+          echo 'Exact approved 2026.12.15 (2026120152) release properties verified.' >> "$GITHUB_STEP_SUMMARY"
       - name: Refuse to re-sign a version that is already tagged
         if: github.event_name == 'push'
         run: |
@@ -297,8 +328,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          # Gradle downloads, wrapper and build cache, keyed on the Gradle files
-          cache: gradle
+      # Caches Gradle User Home (open-source "basic" provider) and writes the job summary table of
+      # each Gradle build: root project, tasks, Gradle version, outcome. Pull requests read the cache
+      # main saves.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          # the signing job only reads the cache: nothing built with the key is saved
+          cache-read-only: true
       - name: Install Rust, cargo-ndk, Android SDK and NDK
         run: |
           rustup toolchain install
@@ -306,7 +343,7 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" >/dev/null
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: issue55-android-release
+          key: ${{ matrix.cache }}
       # The key is decoded only after the third-party cache action has restored, so it never sees it.
       - name: Require permanent personal signing key
         env:
@@ -332,17 +369,23 @@ jobs:
           PDFCRAFT_KEY_PASSWORD: ${{ secrets.PDFCRAFT_KEY_PASSWORD }}
           PDFCRAFT_CERT_SHA256: ${{ vars.PDFCRAFT_CERT_SHA256 }}
         run: java .github/scripts/VerifyAndroidSigning.java
-      - name: Build signed arm64 APK for owner devices
+      # The experimental 32-bit ARM APK (#1090) is for phones running a 32-bit Android: its own asset
+      # (-armeabi-v7a), versionCode base*10+1, offered by the updater only to installs of the same ABI.
+      - name: Build the signed ${{ matrix.abi }} APK
         working-directory: apps/pdfcraft-android/android
         env:
+          ABI: ${{ matrix.abi }}
+          RUST_TARGET: ${{ matrix.rust }}
+          SUFFIX: ${{ matrix.suffix }}
           PDFCRAFT_KEYSTORE_PASSWORD: ${{ secrets.PDFCRAFT_KEYSTORE_PASSWORD }}
           PDFCRAFT_KEY_ALIAS: ${{ secrets.PDFCRAFT_KEY_ALIAS }}
           PDFCRAFT_KEY_PASSWORD: ${{ secrets.PDFCRAFT_KEY_PASSWORD }}
         run: |
           version="$(sed -n 's/^pdfcraft\.version=//p' gradle.properties)"
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          bash "$GITHUB_WORKSPACE/scripts/gradle_with_network_retries.sh" ./gradlew assembleRelease "-Ppdfcraft.abis=arm64-v8a" --no-daemon --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/pdfcraft-android-$version.apk"
+          rustup target add "$RUST_TARGET"
+          bash "$GITHUB_WORKSPACE/scripts/gradle_with_network_retries.sh" ./gradlew assembleRelease "-Ppdfcraft.abis=$ABI" --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/pdfcraft-android-$version$SUFFIX.apk"
       - name: Verify release APK matches validated signing certificate and app ID
         run: |
           tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
@@ -360,23 +403,36 @@ jobs:
             python3 scripts/verify_android_apk_certificate.py "$RUNNER_TEMP/certs.txt"
             "$aapt" dump badging "$apk" | grep -q "name='ws.geotech.pdfviewercraft'" || { echo '::error::Wrong application ID'; exit 1; }
             "$aapt" dump badging "$apk" | grep -q "versionCode='[1-9][0-9]*'" || { echo '::error::Invalid version code'; exit 1; }
+            # Each APK holds exactly its own ABI's native code, and its versionCode ends in that ABI's digit.
+            case "$apk" in
+              *-armeabi-v7a.apk) abi=armeabi-v7a; digit=1 ;;
+              *) abi=arm64-v8a; digit=2 ;;
+            esac
+            badging="$("$aapt" dump badging "$apk")"
+            grep -qx "native-code: '$abi'" <<< "$badging" || { echo "::error::$apk must hold only $abi native code"; exit 1; }
+            grep -q "versionCode='[1-9][0-9]*$digit'" <<< "$badging" || { echo "::error::$apk versionCode must end in $digit"; exit 1; }
           done
+          test "$(find dist -maxdepth 1 -name '*.apk' -type f | wc -l)" = 1 || { echo '::error::Expected exactly one APK in this job'; exit 1; }
       - name: Produce checksum and publish build summary
         run: |
           set -euo pipefail
-          apk="$(find dist -maxdepth 1 -name '*.apk' -type f -print -quit)"
-          test -n "$apk"
-          sha256sum "$apk" > "$apk.sha256"
-          {
-            echo '## Verified Android release artifact'
-            echo "- APK: $(basename "$apk")"
-            echo "- SHA-256: $(cut -d' ' -f1 "$apk.sha256")"
-            echo "- Signing: owner PKCS12 identity and ARM64 package verified"
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo '## Verified Android release artifacts' >> "$GITHUB_STEP_SUMMARY"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+          for apk in dist/*.apk; do
+            sha256sum "$apk" > "$apk.sha256"
+            package="$("${tools}aapt" dump badging "$apk" | awk '/^package:/ {print; exit}')"
+            build="$(awk -F"'" '{print $4}' <<< "$package")"
+            version_name="$(awk -F"'" '{print $6}' <<< "$package")"
+            {
+              echo "- APK: $(basename "$apk"), $version_name ($build)"
+              echo "  - SHA-256: $(cut -d' ' -f1 "$apk.sha256")"
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "- Signing: owner PKCS12 identity, ${{ matrix.abi }} package verified" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload verified signed APK and checksum
         uses: actions/upload-artifact@v7
         with:
-          name: pdfcraft-custom-signed-apks
+          name: pdfcraft-custom-signed-apk-${{ matrix.abi }}
           path: |
             dist/*.apk
             dist/*.sha256
@@ -395,7 +451,7 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'push' &&
-      startsWith(github.event.head_commit.message, 'chore(release): publish 2026.12.4 (2026120042)')))
+      startsWith(github.event.head_commit.message, 'chore(release): publish 2026.12.15 (2026120152)')))
     needs: [signed-apk]
     concurrency:
       # One signed publication at a time across runs; never cancel one in progress.
@@ -408,10 +464,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Download verified APK from this workflow run
+      - name: Download the verified APKs of both ABIs from this workflow run
         uses: actions/download-artifact@v7
         with:
-          name: pdfcraft-custom-signed-apks
+          pattern: pdfcraft-custom-signed-apk-*
+          merge-multiple: true
           path: dist
       - name: Verify checksum, manifest and publish curated release
         env:
@@ -437,6 +494,18 @@ jobs:
           test "$package_name" = ws.geotech.pdfviewercraft
           test "$version_name" = "$version"
           test "$build" = "$expected_build"
+          # The experimental 32-bit ARM APK (#1090): same checks, its own build number (base*10+1).
+          apk32="dist/pdfcraft-android-$version-armeabi-v7a.apk"
+          test -s "$apk32" && test -s "$apk32.sha256"
+          sha256sum -c "$apk32.sha256"
+          "${tools}apksigner" verify --print-certs "$apk32" > "$RUNNER_TEMP/apk32-signer.txt"
+          python3 scripts/verify_android_apk_certificate.py "$RUNNER_TEMP/apk32-signer.txt"
+          badging32="$("${tools}aapt" dump badging "$apk32")"
+          build32="$(awk -F"'" '/^package:/ {print $4; exit}' <<< "$badging32")"
+          test "$(awk -F"'" '/^package:/ {print $2; exit}' <<< "$badging32")" = io.github.mohamedref.pdfcraft
+          test "$(awk -F"'" '/^package:/ {print $6; exit}' <<< "$badging32")" = "$version"
+          test "$build32" = "$((base_code * 10 + 1))"
+          grep -qx "native-code: 'armeabi-v7a'" <<< "$badging32"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Existing $tag is immutable; no duplicate release or replaced APK." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -449,14 +518,25 @@ jobs:
           notes_file="$RUNNER_TEMP/pdfcraft-release-notes.md"
           curated_notes="docs/releases/$version.md"
           python3 scripts/verify_android_release_notes.py "$curated_notes" "$build"
-          cp "$curated_notes" "$notes_file"
+          # Downloads table right under the title, like RustDesk's release pages: one row per
+          # processor, each with its APK, checksum and build (scripts/release_downloads.py).
+          python3 scripts/release_downloads.py "$GH_REPO" "$tag" "$version" "$build" "$build32" dist \
+            > "$RUNNER_TEMP/pdfcraft-downloads.md"
+          {
+            head -n 1 "$curated_notes"
+            echo
+            cat "$RUNNER_TEMP/pdfcraft-downloads.md"
+            tail -n +2 "$curated_notes"
+          } > "$notes_file"
           {
             echo
             echo '## Source and verification'
-            echo "- Version: $version ($build) (arm64-v8a)."
+            echo "- Version: $version ($build) (arm64-v8a), \`$(basename "$apk")\`."
+            echo "- Experimental 32-bit ARM: $version ($build32) (armeabi-v7a), \`$(basename "$apk32")\`, for phones that can't install the arm64 APK."
             echo "- Source: https://github.com/$GH_REPO/commit/$GITHUB_SHA."
             echo "- CI: [run $GITHUB_RUN_ID](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID), Rust, Android JVM and signed APK verification."
-            echo "- SHA-256: $(cut -d' ' -f1 "$apk.sha256")."
+            echo "- SHA-256 (arm64-v8a): $(cut -d' ' -f1 "$apk.sha256")."
+            echo "- SHA-256 (armeabi-v7a): $(cut -d' ' -f1 "$apk32.sha256")."
           } >> "$notes_file"
           generated="$RUNNER_TEMP/pdfcraft-generated-pr-notes.md"
           gh api -X POST "repos/$GH_REPO/releases/generate-notes" \
@@ -473,7 +553,7 @@ jobs:
             } >> "$notes_file"
           fi
           # The title uses the app family's calendar label (Batna, Steps, Kabar). Since 2026.11.32 the
-          # version itself is that label, so tag, APK, title and the app's versionName all match.
+          # version itself is that label. Append the verified ARM64 manifest build for readers.
           release_label="$(awk -F= '$1=="pdfcraft.releaseLabel" {print $2; exit}' apps/pdfcraft-android/android/gradle.properties)"
           if ! [[ "$release_label" =~ ^[0-9]{4}\.(0?[1-9]|1[0-2])\.[1-9][0-9]*$ ]]; then
             echo "::error::pdfcraft.releaseLabel must use YYYY.MM.sequence"
@@ -483,7 +563,7 @@ jobs:
             echo "::error::pdfcraft.releaseLabel ($release_label) must equal the calendar version ($version)"
             exit 1
           fi
-          release_title="PdfCraft $release_label"
+          release_title="PdfCraft $release_label ($build)"
           # The channel is not in a calendar version: pdfcraft.channel (beta unless stable) sets the flag.
           channel="$(awk -F= '$1=="pdfcraft.channel" {print $2; exit}' apps/pdfcraft-android/android/gradle.properties)"
           # Tag creation is deliberately last: a failed notes/signing gate leaves no release tag.
@@ -491,10 +571,12 @@ jobs:
           args=()
           if [[ "$version" == *-* || "${channel:-beta}" != stable ]]; then args+=(--prerelease); fi
           gh release create "$tag" --verify-tag --title "$release_title" \
-            --notes-file "$notes_file" "${args[@]}" "$apk" "$apk.sha256"
+            --notes-file "$notes_file" "${args[@]}" "$apk" "$apk.sha256" "$apk32" "$apk32.sha256"
           {
             echo "## Published PdfCraft $version ($build)"
             echo "- Signed ARM64 APK: $(basename "$apk")"
             echo "- SHA-256 sidecar: $(basename "$apk.sha256")"
+            echo "- Signed experimental armeabi-v7a APK: $(basename "$apk32") ($build32)"
+            echo "- SHA-256 sidecar: $(basename "$apk32.sha256")"
             echo "- [Public release](https://github.com/$GH_REPO/releases/tag/$tag)"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -51,6 +51,7 @@ import io.github.artcraftandroid.pdfcraft.plural
 import io.github.artcraftandroid.pdfcraft.text
 import io.github.artcraftandroid.pdfcraft.core.MobileException
 import io.github.artcraftandroid.pdfcraft.engine.DocumentFiles
+import io.github.artcraftandroid.pdfcraft.engine.cleanShareName
 import io.github.artcraftandroid.pdfcraft.engine.Diag
 import io.github.artcraftandroid.pdfcraft.engine.DiagArea
 import io.github.artcraftandroid.pdfcraft.engine.Diagnostics
@@ -328,6 +329,25 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
             val eng = engine ?: application.engine.await().getOrNull() ?: run { tell(engineProblem ?: text(R.string.msg_engine_not_started)); return@withLock }
             // An older request can become obsolete while waiting for the native engine.
             if (!isCurrentOpenRequest(requestId)) return@withLock
+            if (fromOtherApp && password == null && io.github.artcraftandroid.pdfcraft.engine.canMatchDownloadTab(uri, sender)) {
+                val keys = tabs.sources()
+                val alias = withContext(Dispatchers.IO) {
+                    try {
+                        files.downloadTabFor(uri, keys)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // A stale grant or inaccessible provider must not block the ordinary open.
+                        null
+                    }
+                }
+                if (!isCurrentOpenRequest(requestId)) return@withLock
+                if (alias != null && alias.toString() in tabs.sources()) {
+                    // The target is a Downloads document, so it cannot re-enter this MediaStore path.
+                    open(alias, fromOtherApp = true, sender = sender)
+                    return@withLock
+                }
+            }
             openStartedAt = android.os.SystemClock.elapsedRealtime()
             settings.diagDoc = Diag.nextDocNumber()
             // a number per open, never the file's name (#105): the lines after it are about this file
@@ -553,8 +573,10 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
             if (!doc.writable) doc.readOnlyReason = access
             // a chat or mail app's file is in no folder of the phone: Save to Downloads is offered (#881)
             doc.onlyInApp = lent == null && source != null && withContext(Dispatchers.IO) { files.isOneVisitCopy(source) }
+            // said once: Save to Downloads stays in the File menu (#1079)
+            doc.onlyInAppNoticeSeenBefore = settings.onlyInAppNoticeSeen
             // why a document can or can't be saved where it is (#491)
-            Diag.event(DiagArea.Open, "source_access", "doc" to doc.diagNumber, "access" to access, "writable" to doc.writable, "provider" to source?.let { files.providerKind(it) }, "from_other_app" to fromOtherApp, "only_in_app" to doc.onlyInApp)
+            Diag.event(DiagArea.Open, "source_access", "doc" to doc.diagNumber, "access" to access, "writable" to doc.writable, "provider" to source?.let { files.providerKind(it) }, "from_other_app" to fromOtherApp, "only_in_app" to doc.onlyInApp, "only_in_app_notice_seen" to doc.onlyInAppNoticeSeenBefore)
             doc.notWrittenBack = source?.let { withContext(Dispatchers.IO) { files.hasPendingWriteBack(it) } } ?: false
             io.github.artcraftandroid.pdfcraft.engine.OpenTiming.milestone("source_access_ready", openStartedAt)
             doc.controller.nightMode = settings.savedNightMode
@@ -665,10 +687,14 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
     }
 
     /** The page to show once the viewer has laid the document out (reopening where the reader left off). */
-    var pendingPage: Int? = null
+    var pendingPage: Int?
+        get() = document?.pendingPage
+        set(value) { document?.pendingPage = value }
 
     /** With [pendingPage]: the spot (points) at the screen's top-left and the zoom it was left at. */
-    var pendingSpot: Triple<Float, Float, Float>? = null
+    var pendingSpot: Triple<Float, Float, Float>?
+        get() = document?.pendingSpot
+        set(value) { document?.pendingSpot = value }
 
     /** Intents for the activity to start (share, open a link): the view model has no activity. */
     val intents = Channel<Intent>(Channel.BUFFERED)
@@ -912,22 +938,8 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
 
     /** [reader] and [pending] are the front document's unless a background tab is closed (#138). */
     internal suspend fun saveAndClose(eng: Engine, doc: OpenDocument, reader: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode = settings.readerMode, pending: Int? = pendingPage): Boolean {
-        // the spot at the screen's top-left and the zoom, to reopen there (as the reference does)
-        val v = doc.viewer
-        val spot = if (pending == null && v.mode == io.github.artcraftandroid.pdfcraft.ui.viewer.PageMode.Continuous) v.screenToPage(androidx.compose.ui.geometry.Offset(0f, v.padTop), nearest = true) else null
-        val zoom = v.zoom
-        val layout = settings.currentLayout(doc).encode()
-        val panel = io.github.artcraftandroid.pdfcraft.ui.viewer.encodeContentsPanel(doc.controller.panelOpen, doc.controller.contentsTab)
-        withContext(Dispatchers.IO) {
-            // in Liquid or Reading mode the page canvas may have no layout: the page read is the pending one
-            val page = pending ?: spot?.page ?: v.currentPage
-            val (reading, pageReflow) = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.remember(reader)
-            doc.source?.let { src ->
-                recents.update(src.toString()) {
-                    it.copy(lastPage = page, reading = reading, pageReflow = pageReflow, lastX = spot?.x ?: -1f, lastY = spot?.y ?: -1f, lastZoom = if (spot != null) zoom else 1f, layout = layout, panel = panel)
-                }
-            }
-        }
+        val spot = readingSpot(doc, reader, pending)
+        withContext(Dispatchers.IO) { rememberSpot(spot) }
         if (!save(doc, quiet = true, trigger = "close")) return false
         // Recent shows the size the file has now, not the size it had when opened
         withContext(Dispatchers.IO) {
@@ -998,8 +1010,55 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
      * pause is for one of the app's own screens (a picker, the share sheet), the working copy is
      * saved but the original is written when the app is really left or the document closes (#97).
      */
+    /** Where [doc] is being read, taken on the main thread, to write to Recent with [rememberSpot]. */
+    internal class ReadingSpot(val uri: String, val update: (RecentFile) -> RecentFile)
+
+    /**
+     * The page, the spot at the screen's top-left and the zoom of [doc], to reopen there (as the
+     * reference does). Null for a document with no source to list in Recent.
+     */
+    private fun readingSpot(doc: OpenDocument, reader: io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderMode, pending: Int?): ReadingSpot? {
+        val src = doc.source ?: return null
+        val v = doc.viewer
+        val spot = if (pending == null && v.mode == io.github.artcraftandroid.pdfcraft.ui.viewer.PageMode.Continuous) v.screenToPage(androidx.compose.ui.geometry.Offset(0f, v.padTop), nearest = true) else null
+        val zoom = v.zoom
+        val layout = settings.currentLayout(doc).encode()
+        val panel = io.github.artcraftandroid.pdfcraft.ui.viewer.encodeContentsPanel(doc.controller.panelOpen, doc.controller.contentsTab)
+        // in Liquid or Reading mode the page canvas may have no layout: the page read is the pending one
+        val page = pending ?: spot?.page ?: v.currentPage
+        val (reading, pageReflow) = io.github.artcraftandroid.pdfcraft.ui.viewer.ReaderModes.remember(reader)
+        return ReadingSpot(src.toString()) {
+            it.copy(lastPage = page, reading = reading, pageReflow = pageReflow, lastX = spot?.x ?: -1f, lastY = spot?.y ?: -1f, lastZoom = if (spot != null) zoom else 1f, layout = layout, panel = panel)
+        }
+    }
+
+    private fun rememberSpot(spot: ReadingSpot?) {
+        spot ?: return
+        recents.update(spot.uri, spot.update)
+    }
+
+    /**
+     * As the app goes to the background, where each open document is being read goes to Recent
+     * (#1078): swiping the app away from recent apps ends the process with no close, and the
+     * document would reopen where it was last closed, or on page 1.
+     */
+    private fun rememberOpenSpots() {
+        val front = document
+        val spots = buildList {
+            front?.let { add(readingSpot(it, settings.readerMode, pendingPage)) }
+            for (tab in tabs.tabs) {
+                val d = tab.doc ?: continue
+                if (d !== front) add(readingSpot(d, tab.reader, null))
+            }
+        }.filterNotNull()
+        if (spots.isEmpty()) return
+        Diag.event(DiagArea.Viewer, "spots_remembered", "docs" to spots.size)
+        viewModelScope.launch(Dispatchers.IO) { runCatching { spots.forEach(::rememberSpot) } }
+    }
+
     fun onPause(ownScreen: Boolean = false) {
         study.pauseStudy()
+        runCatching { rememberOpenSpots() }.onFailure { Diag.event(DiagArea.Viewer, "spots_remembered", "error" to (it.javaClass.simpleName)) }
         val doc = document ?: return
         if (Diag.enabled()) Diag.event(DiagArea.Save, "pause_with_document", "doc" to doc.diagNumber, "dirty" to doc.info.dirty, "not_written_back" to doc.notWrittenBack, "preparing" to doc.info.preparing, "bytes" to doc.file.length())
         if (doc.controller.tool == ViewerTool.Draw) doc.commitTool?.invoke()
@@ -1764,7 +1823,7 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                 val list = eng.command { attachments(doc.id) }
                 val index = list.indexOfFirst { it.name == name }.takeIf { it >= 0 } ?: return@launch
                 val dir = File(getApplication<Application>().cacheDir, "attachments/${System.nanoTime()}").apply { mkdirs() }
-                val out = File(dir, DocumentFiles.safeName(name).let { if (name.lowercase().endsWith(".pdf")) it else name.replace(Regex("[\\\\/:*?\"<>|]"), "_") })
+                val out = File(dir, name.cleanShareName().ifBlank { "attachment" })
                 eng.command { saveAttachment(doc.id, index.toUInt(), out.absolutePath) }
                 if (out.name.lowercase().endsWith(".pdf")) {
                     open(Uri.fromFile(out))
@@ -1777,7 +1836,7 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
                         return@launch
                     }
                     val uri = try {
-                        withContext(Dispatchers.IO) { files.shareable(out, out.name) }
+                        withContext(Dispatchers.IO) { files.shareableExport(out, out.name) }
                     } finally {
                         // the other app reads the share copy; the extracted file is not needed (#105)
                         withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
@@ -1803,9 +1862,9 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
     internal fun startScan(photos: Boolean = false) {
         Diag.event(DiagArea.Scan, "scan_start", "picker" to photos)
         home.showScanner()
-        val intent = Intent(getApplication<Application>(), org.folioscan.mobile.ScanActivity::class.java)
-        intent.putExtra(org.folioscan.mobile.ScanActivity.EXTRA_INSERT, insertScanAt != null)
-        intent.action = if (photos) org.folioscan.mobile.ScanActivity.ACTION_PHOTOS else org.folioscan.mobile.ScanActivity.ACTION_CAMERA
+        val intent = Intent(getApplication<Application>(), io.github.artcraftandroid.pdfcraft.scanner.ScanActivity::class.java)
+        intent.putExtra(io.github.artcraftandroid.pdfcraft.scanner.ScanActivity.EXTRA_INSERT, insertScanAt != null)
+        intent.action = if (photos) io.github.artcraftandroid.pdfcraft.scanner.ScanActivity.ACTION_PHOTOS else io.github.artcraftandroid.pdfcraft.scanner.ScanActivity.ACTION_CAMERA
         intents.trySend(intent)
     }
 
@@ -1837,7 +1896,7 @@ class AppViewModel(app: Application, private val saved: SavedStateHandle) : Andr
         if (uris.size > SCAN_SHARED_MAX) tell(text(R.string.scan_shared_first, SCAN_SHARED_MAX))
         if (uris.isEmpty()) return
         val items = ArrayList(uris.take(SCAN_SHARED_MAX))
-        val intent = Intent(getApplication<Application>(), org.folioscan.mobile.ScanActivity::class.java)
+        val intent = Intent(getApplication<Application>(), io.github.artcraftandroid.pdfcraft.scanner.ScanActivity::class.java)
         intent.type = "image/*"
         if (items.size == 1) {
             intent.action = Intent.ACTION_SEND
