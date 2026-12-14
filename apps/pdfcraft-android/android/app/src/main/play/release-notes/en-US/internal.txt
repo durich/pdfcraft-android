@@ -1,0 +1,6 @@
+First release of PDF Libre, based on PdfCraft.
+- Liquid mode: the water drop reflows text to your screen, with pictures and an outline.
+- Reading mode, as a separate option.
+- On device lists the PDFs in the folders you add.
+- Spanish interface.
+- Fix: words no longer run together in Liquid mode for some books.

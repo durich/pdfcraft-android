@@ -1,10 +1,12 @@
 import java.security.MessageDigest
+import java.util.Properties
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.play.publisher)
 }
 
 // The Rust half of the app: this Gradle project is the android/ folder of the `pdfcraft-android`
@@ -62,6 +64,16 @@ val appVersionCode: Int = run {
 // all, so the published APK's signature can be checked against it.
 val releaseKeystore: String? = providers.environmentVariable("PDFCRAFT_KEYSTORE").orNull
 val unsignedRelease: Boolean = providers.gradleProperty("pdfcraft.unsigned").orNull == "true"
+
+// The Google Play build (-Ppdfcraft.store=play): Play updates the app, and its policies refuse an
+// app that installs its own updates or asks for All files access, so this build has neither
+// (src/play/AndroidManifest.xml removes the permissions). On device then lists PdfCraft's files and
+// the folders the person adds with the system's folder picker.
+val playStoreBuild: Boolean = when (val store = providers.gradleProperty("pdfcraft.store").orNull) {
+    null, "github" -> false
+    "play" -> true
+    else -> error("pdfcraft.store=$store: use play or github")
+}
 
 /** rustup's `cargo` (Android Studio may not see rustup's PATH), else `cargo` from PATH; `CARGO` overrides. */
 val cargoExecutable: String = run {
@@ -298,6 +310,7 @@ android {
     // The OCR AAR and the optional ARM64 scanner pack supply the same JPEG library.
     packaging.jniLibs.pickFirsts.add("lib/arm64-v8a/libjpeg.so")
     buildFeatures.buildConfig = true
+    defaultConfig.buildConfigField("boolean", "PLAY_STORE", playStoreBuild.toString())
     // Native libraries are stored compressed in the APK (#832): the download is about half the
     // size, and Android unpacks them once at install time.
     packaging.jniLibs.useLegacyPackaging = true
@@ -494,5 +507,41 @@ tasks.withType<Test>().configureEach {
     if (repo.isPresent) {
         systemProperty("robolectric.dependency.repo.url", repo.get())
         systemProperty("robolectric.dependency.repo.id", "mirror")
+    }
+}
+
+// Google Play (Gradle Play Publisher). The service account's JSON key is named by
+// PLAY_SERVICE_ACCOUNT_JSON in local.properties, which is not in git; without it the app builds as
+// before and only the Play tasks fail. A Play upload must be signed with the release (upload) key,
+// so the Play tasks refuse a build that would fall back to the debug key.
+val playServiceAccountJson: String? = Properties().run {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use(::load)
+    getProperty("PLAY_SERVICE_ACCOUNT_JSON")?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+play {
+    playServiceAccountJson?.let { serviceAccountCredentials.set(file(it)) }
+    defaultToAppBundles.set(true)
+    track.set("internal")
+    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED)
+}
+
+tasks.matching { it.name.startsWith("publish") && it.name.endsWith("Bundle") || it.name.startsWith("publish") && it.name.endsWith("Apk") }
+    .configureEach {
+        // locals, not the script's properties: a task action can't hold the script (configuration cache)
+        val playStoreBuild = playStoreBuild
+        val uploadKey = releaseKeystore != null && !unsignedRelease
+        doFirst {
+            check(playStoreBuild) { "A Google Play upload must be the Play build: add -Ppdfcraft.store=play" }
+            check(uploadKey) {
+                "A Google Play upload needs the upload key: set PDFCRAFT_KEYSTORE and its passwords (see .github/ANDROID_SIGNING.md)"
+            }
+        }
+    }
+
+if (playStoreBuild) {
+    androidComponents.onVariants { variant ->
+        variant.sources.manifests.addStaticManifestFile("src/play/AndroidManifest.xml")
     }
 }

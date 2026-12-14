@@ -16,6 +16,8 @@ exifinterface = "1.4.1"
 # Settings pictures for UI review (#462): JVM tests that draw screens with native graphics
 robolectric = "4.16"
 androidxTestCore = "1.6.1"
+# Gradle Play Publisher: uploads the release bundle and store listing to Google Play
+playPublisher = "4.1.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -39,3 +41,4 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+play-publisher = { id = "com.github.triplet.play", version.ref = "playPublisher" }

@@ -263,6 +263,9 @@ internal object UpdaterState {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     var needsInstallPermission by mutableStateOf(false)
 
+    /** Off in the Google Play build: Play updates the app, and its policy forbids any other way. */
+    val enabled: Boolean get() = !io.github.artcraftandroid.pdfcraft.BuildConfig.PLAY_STORE
+
     private fun prefs(context: Context) = context.getSharedPreferences("updater", Context.MODE_PRIVATE)
 
     /** Whether PdfCraft looks for an update once a day when it opens (#193); on unless turned off. */
@@ -273,7 +276,7 @@ internal object UpdaterState {
     /** At most once a day, and only when the switch is on: a quiet check whose only sign is an update found. */
     fun autoCheck(context: Context, now: Long = System.currentTimeMillis()) {
         val app = context.applicationContext
-        if (!autoCheckOn(app) || candidate != null || !autoCheckDue(prefs(app).getLong("lastCheck", 0L), now)) return
+        if (!enabled || !autoCheckOn(app) || candidate != null || !autoCheckDue(prefs(app).getLong("lastCheck", 0L), now)) return
         check(app, quiet = true)
     }
 
@@ -289,7 +292,7 @@ internal object UpdaterState {
 
     /** Look for a newer release; [quiet] (the daily check) leaves the message alone. */
     fun check(context: Context, quiet: Boolean = false) {
-        if (checking || downloading) return
+        if (!enabled || checking || downloading) return
         val app = context.applicationContext
         checking = true
         if (!quiet) message = null

@@ -23,15 +23,18 @@ object AllFilesAccess {
      * Whether the person has granted All files access to PdfCraft. False when shared storage
      * can't be asked (no primary storage volume: the check then fails inside Android).
      */
-    fun granted(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+    fun granted(): Boolean = offered &&
         runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
 
     /** The system settings page where the person grants it for PdfCraft. */
     fun settingsIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
 
-    /** Whether this Android version offers All files access (Android 11 and later). */
-    val offered: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    /**
+     * Whether this Android version offers All files access (Android 11 and later). Never in the
+     * Google Play build, which doesn't ask for it: On device then lists the folders the person adds.
+     */
+    val offered: Boolean get() = !io.github.artcraftandroid.pdfcraft.BuildConfig.PLAY_STORE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
     /** Open the system page for it: PdfCraft's own entry, or the list of apps where that is missing. */
     fun openSettings(context: Context) {
