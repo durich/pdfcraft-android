@@ -68,6 +68,12 @@ pub const RAGGED_BAND: f32 = 0.012;
 /// owner's two thumbs over a form's frame: 0.00 with the whole thumb found; 0.16 and 0.68 with
 /// its skin alone, which left a dark streak beside one patch and a dark flank beside the other).
 pub const FINGER_RAGGED: f32 = 0.10;
+/// On a photo, the band along the page's own edges that the raggedness test leaves out, as a
+/// share of the short side (#1081): the strip of background a crop can take in past the sheet.
+pub const EDGE_STRIP: f32 = 0.02;
+/// On a photo, the paper a pixel is measured against is the brightest within this share of the
+/// short side (#1081): wider than a finger's dark rim, narrower than the shade a hand casts.
+pub const LOCAL_PAPER: f32 = 0.03;
 /// Print touches a finger when more than [`TOUCH_INK`] of the band this wide around it, as a
 /// share of the page's width, is ink.
 pub const TOUCH_BAND: f32 = 0.008;
@@ -333,7 +339,17 @@ fn fingers(work: &Work, paper: [f32; 3], ink: &[bool], ceiling: f32) -> Vec<Regi
         // paper are the finger too, and a fill that leaves them leaves a smear
         let reach = (FINGER_SHADOW * width as f32).round() as usize;
         let (dull, solid) = around.get_or_insert_with(|| {
-            let dull: Vec<bool> = work.rgb.iter().map(|&c| luma(c) < FINGER_PAPER * paper_luma).collect();
+            let dull: Vec<bool> = if ceiling > SKIN_CEILING {
+                // on a photo the hand shades the paper around the finger, broadly: against the
+                // whole page's paper that shade was part of the finger, and the fill ran on
+                // through it over print the finger never covered (#1081); against the brightest
+                // paper near it, shade is paper and only the finger and its own dark rim are not
+                let lumas: Vec<f32> = work.rgb.iter().map(|&c| luma(c)).collect();
+                let near = lightest(&lumas, w, h, ((LOCAL_PAPER * short).round() as usize).max(1));
+                lumas.iter().zip(&near).map(|(&l, &n)| l < FINGER_PAPER * n.min(paper_luma)).collect()
+            } else {
+                work.rgb.iter().map(|&c| luma(c) < FINGER_PAPER * paper_luma).collect()
+            };
             let solid = opened(&dull, w, h, ((FINGER_SOLID_PRINT * short).round() as usize).max(1));
             (dull, solid)
         });
@@ -344,7 +360,11 @@ fn fingers(work: &Work, paper: [f32; 3], ink: &[bool], ceiling: f32) -> Vec<Regi
             own[i] = true;
         }
         let covers_ink = covers_ink || touches_ink(&pixels, w, h, ink, &own);
-        let ragged = ragged(&pixels, solid, w, h);
+        // on a photo the crop can take in a thin strip of what lies past the sheet's edge (the
+        // table, a lap): beside a finger that reaches the edge it read as the rest of the hand
+        // and the finger was left (#1081); a sleeve or hand is wider than that strip
+        let edge = if ceiling > SKIN_CEILING { ((EDGE_STRIP * short).round() as usize).max(1) } else { 0 };
+        let ragged = ragged(&pixels, solid, w, h, edge);
         out.push(Region { pixels, area, covers_ink, ragged });
     }
     out
@@ -401,11 +421,15 @@ fn spread(inside: &mut [bool], mut front: Vec<usize>, allowed: &[bool], w: usize
 /// print: the share of [`RAGGED_BAND`] around it, past the pixel a fill grows by and its feather.
 /// A finger found whole has paper and print there; one whose sleeve, hand or shadow goes on past
 /// what was found has the rest of it.
-fn ragged(pixels: &[usize], solid: &[bool], w: usize, h: usize) -> f32 {
+fn ragged(pixels: &[usize], solid: &[bool], w: usize, h: usize, edge: usize) -> f32 {
     let near = dilate(pixels, w, h, 2);
     let far = dilate(pixels, w, h, 2 + ((RAGGED_BAND * w.min(h) as f32).round() as usize).max(2));
     let (mut count, mut dark) = (0usize, 0usize);
     for i in 0..w * h {
+        let (x, y) = (i % w, i / w);
+        if x < edge || y < edge || x + edge >= w || y + edge >= h {
+            continue;
+        }
         if far[i] && !near[i] {
             count += 1;
             dark += usize::from(solid[i]);
@@ -816,6 +840,8 @@ pub struct FingerFill {
     pub found: u32,
     pub over_print: u32,
     pub filled: u32,
+    /// Otherwise fillable regions left alone because they resemble printed content or page margins.
+    pub protected: u32,
     pub ms: u32,
 }
 
@@ -828,7 +854,65 @@ pub fn remove_fingers(page: &mut Rgb) -> FingerFill {
     remove_fingers_where(page, false, |_, _, _, _| true)
 }
 
-/// Fingers on a straightened photo whose light has not been evened out yet (#842): the Magic Pro
+/// Book leaves are filled before the photo looks. The closing step that joins
+/// a fingertip to its nail can also join neighbouring red letters. Check the
+/// original colours in this region before filling it. Keep other fingers eligible.
+pub fn remove_book_fingers(page: &mut Rgb, protect_print: bool) -> FingerFill {
+    if !protect_print {
+        return remove_fingers(page);
+    }
+    let mut protected = 0;
+    let mut result = remove_fingers_where(page, true, |region, _, work, paper_luma| {
+        let keep = region.fills_clean() && work.is_some_and(|w| red_strokes(w, region, paper_luma));
+        protected += u32::from(keep);
+        !keep
+    });
+    result.protected = protected;
+    result
+}
+
+/// Look for two separated warm strokes crossing each of several scan lines.
+/// Their flanks must look like similar, lighter paper. A single warm band, or
+/// a dark letter beside a finger, is not enough. Ink need not touch black text.
+fn red_strokes(work: &Work, region: &Region, paper_luma: f32) -> bool {
+    let (w, h) = (work.w, work.h);
+    let radius = (w.min(h) / 90).clamp(3, 8);
+    for (horizontal, step, bound, lines) in [(true, 1, w, h), (false, w, h, w)] {
+        // Only the first and last mark per line matter. At most WORK_SIDE pairs.
+        let mut span = vec![(usize::MAX, 0usize); lines];
+        let mut marks = 0;
+        for &i in &region.pixels {
+            let (pos, line) = if horizontal { (i % w, i / w) } else { (i / w, i % w) };
+            if pos < radius || pos + radius >= bound {
+                continue;
+            }
+            let red = chroma(work.rgb[i]).1;
+            if red < 7.0 {
+                continue;
+            }
+            let (a, b) = (work.rgb[i - radius * step], work.rgb[i + radius * step]);
+            let (left, right) = (luma(a), luma(b));
+            let flank_red = chroma(a).1.max(chroma(b).1);
+            if left.min(right) >= 0.65 * paper_luma
+                && (left - right).abs() <= 32.0
+                && luma(work.rgb[i]) + 20.0 <= left.min(right)
+                && flank_red <= 6.0
+                && red >= flank_red + 7.0
+            {
+                marks += 1;
+                let (first, last) = &mut span[line];
+                *first = (*first).min(pos);
+                *last = (*last).max(pos);
+            }
+        }
+        if marks >= 12 && span.iter().filter(|&&(a, b)| b.saturating_sub(a) >= 2 * radius).count() >= 3 {
+            return true;
+        }
+    }
+    false
+}
+
+/// Fingers on a straightened photo whose light has not been evened out yet (#842): the Pro Scan
 /// master and the new scanner's other looks fill fingers before their look. [`find`]'s rules are
 /// measured on a page whose light the Auto look evened out and whose paper it drew white, where
 /// the earlier scanner searched (`page.rs`, #466). On the photo itself the paper is a dim grey
@@ -840,19 +924,221 @@ pub fn remove_fingers(page: &mut Rgb) -> FingerFill {
 /// brighter thumb keeps its colour, and with skin allowed above the paper's luminance. What is
 /// found is filled on the photo itself, with the photo's own paper.
 pub fn remove_fingers_on_photo(page: &mut Rgb) -> FingerFill {
+    remove_fingers_on_photo_with(page, true)
+}
+
+/// Scanner testing can turn just the printed-content check off. All the usual clean-fill
+/// and print-restoration rules apply in both modes.
+pub fn remove_fingers_on_photo_with(page: &mut Rgb, protect_print: bool) -> FingerFill {
     let clock = std::time::Instant::now();
     let ms = |clock: std::time::Instant| u32::try_from(clock.elapsed().as_millis()).unwrap_or(u32::MAX);
     let Some(work) = Work::new(page) else { return FingerFill { ms: ms(clock), ..FingerFill::default() } };
-    let even = even_lit(&work);
-    let Some(found) = find_with(&even, None, PHOTO_SKIN_CEILING) else { return FingerFill { ms: ms(clock), ..FingerFill::default() } };
-    let filled = if found.fingers.is_empty() { 0 } else { fill_fingers(page, &found) };
+    let original_paper = paper(&work);
+    let even = even_lit(&work, original_paper);
+    let Some(mut found) = find_with(&even, None, PHOTO_SKIN_CEILING) else { return FingerFill { ms: ms(clock), ..FingerFill::default() } };
+    let detected = found.fingers.len();
+    if protect_print {
+        // Red lettering near a photo edge can merge into a skin-coloured patch
+        // when the lighting is evened out. Check the original colours, as for books.
+        let paper_luma = luma(original_paper).max(1.0);
+        found.fingers.retain(|r| {
+            !r.fills_clean() || !(looks_printed(&work, r) || red_strokes(&work, r, paper_luma))
+        });
+    }
+    let can_fill = found.fingers.iter().any(Region::fills_clean);
+    let before = can_fill.then(|| page.data.clone());
+    let filled = if can_fill { fill_fingers(page, &found) } else { 0 };
+    if let (Some(before), true) = (before, filled > 0) {
+        keep_print(page, &before, &work);
+    }
     FingerFill {
-        found: u32::try_from(found.fingers.len()).unwrap_or(u32::MAX),
+        found: u32::try_from(detected).unwrap_or(u32::MAX),
+        protected: u32::try_from(detected - found.fingers.len()).unwrap_or(u32::MAX),
         over_print: u32::try_from(found.fingers_over_print()).unwrap_or(u32::MAX),
         filled: u32::try_from(filled).unwrap_or(u32::MAX),
         ms: ms(clock),
     }
 }
+
+/// The lighting correction can turn a margin, a printed panel or even a cool photograph
+/// into a skin candidate. Check the original working pixels before committing to the fill.
+fn looks_printed(work: &Work, region: &Region) -> bool {
+    let (w, h) = (work.w, work.h);
+    let (mut left, mut top, mut right, mut bottom) = (w, h, 0, 0);
+    let (mut warm, mut blue, mut detail, mut crimson, mut skin_tone) = (0, 0, 0, 0, 0);
+    for &i in &region.pixels {
+        let (x, y) = (i % w, i / w);
+        left = left.min(x);
+        top = top.min(y);
+        right = right.max(x);
+        bottom = bottom.max(y);
+        let [r, g, b] = work.rgb[i];
+        warm += usize::from(r > g + 8.0 && r > b + 10.0);
+        blue += usize::from(b > r + 6.0);
+        // A solid crimson graphic can touch the edge without isolated strokes.
+        // A painted nail can also be red. Count the warmer skin around it.
+        crimson += usize::from(r > g + 70.0 && g < 0.55 * r && b > g + 10.0);
+        skin_tone += usize::from(r > g + 10.0 && g > b + 5.0);
+        if x > 0 && y > 0 {
+            let here = luma(work.rgb[i]);
+            let change = (here - luma(work.rgb[i - 1])).abs() + (here - luma(work.rgb[i - w])).abs();
+            detail += usize::from(change > 30.0);
+        }
+    }
+    let n = region.pixels.len();
+    if n == 0 {
+        return true;
+    }
+    let (width, height) = (right + 1 - left, bottom + 1 - top);
+    // A long strip, a band across at least half an edge in the outer quarter, or a
+    // near-solid rectangle. Compare edge spans in page coordinates on narrow receipts.
+    let band = (width * 2 >= w && (bottom < h / 4 || top * 4 >= 3 * h)) || (height * 2 >= h && (right < w / 4 || left * 4 >= 3 * w));
+    let strip = width.max(height) > 5 * width.min(height);
+    let rectangle = n * 100 >= 98 * width * height;
+    // Strong local changes throughout the patch suggest printed detail, not a smooth
+    // fingertip. A blue-dominated patch can be warm relative to a bluer background.
+    let red_graphic = crimson * 2 >= n && skin_tone * 5 <= n;
+    band || strip || rectangle || red_graphic || detail * 5 >= n || (warm * 10 < n && blue * 2 > n)
+        || printed_strokes(work, region, width, height)
+}
+
+/// Sparse lettering can survive the texture check above. Look for strokes in either
+/// polarity with similar flanks on opposite sides, all three samples inside this fill.
+/// A crease or a few letters beside a fingertip should not veto the whole region.
+fn printed_strokes(work: &Work, region: &Region, width: usize, height: usize) -> bool {
+    const MIN_MARKS: usize = 12;
+    let (w, h) = (work.w, work.h);
+    let radius = (w.min(h) / 100).clamp(2, 7);
+    let n = region.pixels.len();
+    if n < MIN_MARKS || width.max(height) <= 3 * radius {
+        return false;
+    }
+
+    // One bit per working pixel (at most 80,000 bytes at WORK_SIDE = 800).
+    let mut mask = vec![0_u64; work.rgb.len().div_ceil(64)];
+    for &i in &region.pixels {
+        mask[i / 64] |= 1_u64 << (i % 64);
+    }
+    let inside = |i: usize| mask[i / 64] & (1_u64 << (i % 64)) != 0;
+    let offsets = [radius, w * radius, (w - 1) * radius, (w + 1) * radius];
+    let (mut left, mut top, mut right, mut bottom) = (w, h, 0, 0);
+    let mut marks = 0;
+    for &i in &region.pixels {
+        let (x, y) = (i % w, i / w);
+        if x < radius || y < radius || x + radius >= w || y + radius >= h {
+            continue;
+        }
+        let mid = luma(work.rgb[i]);
+        if offsets.iter().any(|&d| {
+            if !inside(i - d) || !inside(i + d) {
+                return false;
+            }
+            let (a, b) = (luma(work.rgb[i - d]), luma(work.rgb[i + d]));
+            (a - b).abs() <= 38.0 && ((mid < 115.0 && mid + 42.0 < a.min(b)) || (mid > 155.0 && mid > a.max(b) + 42.0))
+        }) {
+            marks += 1;
+            left = left.min(x);
+            top = top.min(y);
+            right = right.max(x);
+            bottom = bottom.max(y);
+        }
+    }
+
+    // Require 2.5% coverage and strokes spread over at least half of each axis.
+    if marks < MIN_MARKS || marks * 40 < n {
+        return false;
+    }
+    let (dx, dy) = (right - left, bottom - top);
+    dx.max(dy) >= 3 * radius && 2 * dx >= width - 1 && 2 * dy >= height - 1
+}
+
+/// Print the fill covered but the finger did not (#1081): the region a finger is filled over
+/// takes in the shade its hand casts, and a line of print in that shade went with it. Each pixel
+/// the fill changed that was dark, neutral print on the photo (under [`INK_SHARE`] of the
+/// brightest paper near it, Cb and Cr within [`PRINT_NEUTRAL`] of grey) is put back, unless its
+/// dark run lies along the skin for [`SHADOW_ALONG`] of its length: that is the line the finger
+/// casts.
+/// Skin is never neutral, so the finger itself stays filled.
+fn keep_print(page: &mut Rgb, before: &[u8], work: &Work) {
+    let (pw, ph) = (page.width as usize, page.height as usize);
+    if before.len() != page.data.len() || pw == 0 || ph == 0 {
+        return;
+    }
+    let step = pw.max(ph).div_ceil(WORK_SIDE).max(1);
+    let lumas: Vec<f32> = work.rgb.iter().map(|&c| luma(c)).collect();
+    let near = lightest(&lumas, work.w, work.h, ((LOCAL_PAPER * work.w.min(work.h) as f32).round() as usize).max(1));
+    // print the fill took: dark and grey on the original, and changed by the fill
+    let mut print = vec![false; pw * ph];
+    let mut skin = vec![false; pw * ph];
+    for y in 0..ph {
+        for x in 0..pw {
+            let i = (y * pw + x) * 3;
+            if page.data[i..i + 3] == before[i..i + 3] {
+                continue;
+            }
+            let c = [f32::from(before[i]), f32::from(before[i + 1]), f32::from(before[i + 2])];
+            let paper_here = near[(y / step).min(work.h - 1) * work.w + (x / step).min(work.w - 1)];
+            let (cb, cr) = chroma(c);
+            if cb.abs() < PRINT_NEUTRAL && cr.abs() < PRINT_NEUTRAL {
+                print[y * pw + x] = luma(c) < INK_SHARE * paper_here;
+            } else {
+                skin[y * pw + x] = cr >= PRINT_NEUTRAL;
+            }
+        }
+    }
+    // the dark line a finger casts runs along its skin; print meets the skin at a few points at
+    // most: drop every dark run that touches the skin along much of its length
+    let mut seen = vec![false; pw * ph];
+    for start in 0..pw * ph {
+        if !print[start] || seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        let mut run = vec![start];
+        let mut k = 0;
+        let (mut x0, mut x1, mut y0, mut y1) = (pw, 0, ph, 0);
+        let mut along = 0usize;
+        while k < run.len() {
+            let p = run[k];
+            k += 1;
+            let (x, y) = (p % pw, p / pw);
+            (x0, x1, y0, y1) = (x0.min(x), x1.max(x), y0.min(y), y1.max(y));
+            along += usize::from(touches(&skin, p, pw, ph));
+            for (dx, dy) in [(-1i64, 0i64), (1, 0), (0, -1), (0, 1)] {
+                let (nx, ny) = (x as i64 + dx, y as i64 + dy);
+                if nx < 0 || ny < 0 || nx >= pw as i64 || ny >= ph as i64 {
+                    continue;
+                }
+                let q = ny as usize * pw + nx as usize;
+                if print[q] && !seen[q] {
+                    seen[q] = true;
+                    run.push(q);
+                }
+            }
+        }
+        if along as f32 >= SHADOW_ALONG * (x1 - x0 + 1).max(y1 - y0 + 1) as f32 {
+            for p in run {
+                print[p] = false;
+            }
+        }
+    }
+    for p in (0..pw * ph).filter(|&p| print[p]) {
+        page.data[p * 3..p * 3 + 3].copy_from_slice(&before[p * 3..p * 3 + 3]);
+    }
+}
+
+/// Whether any of the eight pixels around `p` is set in `mask`.
+fn touches(mask: &[bool], p: usize, w: usize, h: usize) -> bool {
+    let (x, y) = (p % w, p / w);
+    (y.saturating_sub(1)..(y + 2).min(h)).any(|ny| (x.saturating_sub(1)..(x + 2).min(w)).any(|nx| mask[ny * w + nx]))
+}
+
+/// Share of its length a dark run must lie along the skin to be taken for the finger's own
+/// shadow by [`keep_print`] rather than print.
+const SHADOW_ALONG: f32 = 0.6;
+
+/// How far from grey print may be in Cb and Cr and still be put back by [`keep_print`].
+const PRINT_NEUTRAL: f32 = 10.0;
 
 /// The paper's grey on the evened-out copy: low enough that a thumb half again as bright as the
 /// paper keeps its colour below 255.
@@ -862,9 +1148,8 @@ const EVEN_PAPER: f32 = 150.0;
 /// luminance (pixels near the paper's colour and not much darker than the surface, so print,
 /// shadow and skin do not pull it), each pixel scaled so the paper comes out at [`EVEN_PAPER`].
 /// One scale per pixel for all three channels, so colours keep their hue.
-fn even_lit(work: &Work) -> Rgb {
+fn even_lit(work: &Work, paper: [f32; 3]) -> Rgb {
     let (w, h) = (work.w, work.h);
-    let paper = paper(work);
     let (pb, pr) = chroma(paper);
     let neutral: Vec<bool> = work.rgb.iter().map(|&c| {
         let (cb, cr) = chroma(c);
@@ -1021,26 +1306,26 @@ fn solve6(mut a: [[f64; 6]; 6], mut b: [f64; 6]) -> Option<[f64; 6]> {
     Some(x)
 }
 
-/// The Magic Pro optional cleanup is more conservative at page corners: candidates must enter
+/// The Pro Scan optional cleanup is more conservative at page corners: candidates must enter
 /// through exactly one page edge. A connected color patch at a corner can be a folded sheet or
 /// colored desk accidentally retained by crop; leaving it is safer than erasing page content.
-pub fn remove_fingers_magic_pro(page: &mut Rgb) -> FingerFill {
+pub fn remove_fingers_pro_scan(page: &mut Rgb) -> FingerFill {
     remove_fingers_where(page, true, |region, found, work, paper_luma| {
-        work.is_some_and(|w| magic_pro_candidate_work(region, found, w, paper_luma))
+        work.is_some_and(|w| pro_scan_candidate_work(region, found, w, paper_luma))
     })
 }
 
-/// Candidate regions that pass Magic Pro's optional-correction safety gate.
-pub fn magic_pro_candidates(page: &Rgb, found: &Defects) -> Vec<Region> {
+/// Candidate regions that pass Pro Scan's optional-correction safety gate.
+pub fn pro_scan_candidates(page: &Rgb, found: &Defects) -> Vec<Region> {
     let Some(work) = Work::new(page) else { return Vec::new() };
     let paper_luma = luma(paper(&work)).max(1.0);
-    found.fingers.iter().filter(|r| magic_pro_candidate_work(r, found, &work, paper_luma)).cloned().collect()
+    found.fingers.iter().filter(|r| pro_scan_candidate_work(r, found, &work, paper_luma)).cloned().collect()
 }
 
 /// Require a single edge attachment and a warm color less yellow than the measured highlighter
 /// false positive (mean G−B 51); the target finger proxy measured 30 and the field finger 8.
 /// This narrows optional cleanup to likely skin while leaving corner color patches and markers.
-fn magic_pro_candidate_work(region: &Region, found: &Defects, work: &Work, paper_luma: f32) -> bool {
+fn pro_scan_candidate_work(region: &Region, found: &Defects, work: &Work, paper_luma: f32) -> bool {
     let (w, h) = (found.work_width, found.work_height);
     if w == 0 || h == 0 || region.pixels.is_empty() || (work.w, work.h) != (w, h) { return false; }
     let (mut left, mut top, mut right, mut bottom) = (w, h, 0, 0);
@@ -1092,20 +1377,216 @@ fn visible_print_in_mask(region: &Region, work: &Work, paper_luma: f32) -> bool 
 fn remove_fingers_where(
     page: &mut Rgb,
     needs_work: bool,
-    allowed: impl Fn(&Region, &Defects, Option<&Work>, f32) -> bool,
+    mut allowed: impl FnMut(&Region, &Defects, Option<&Work>, f32) -> bool,
 ) -> FingerFill {
     let clock = std::time::Instant::now();
     let ms = |clock: std::time::Instant| u32::try_from(clock.elapsed().as_millis()).unwrap_or(u32::MAX);
     let Some(found) = find(page, None) else { return FingerFill { ms: ms(clock), ..FingerFill::default() } };
-    let work = needs_work.then(|| Work::new(page)).flatten();
+    let work = (needs_work && !found.fingers.is_empty()).then(|| Work::new(page)).flatten();
     let paper_luma = work.as_ref().filter(|_| !found.fingers.is_empty()).map(|w| luma(paper(w)).max(1.0)).unwrap_or(1.0);
     let eligible: Vec<Region> = found.fingers.iter().filter(|r| allowed(r, &found, work.as_ref(), paper_luma)).cloned().collect();
     let filtered = Defects { work_width: found.work_width, work_height: found.work_height, fingers: eligible, glare: Vec::new(), stains: Vec::new() };
     let filled = if filtered.fingers.is_empty() { 0 } else { fill_fingers(page, &filtered) };
     FingerFill {
         found: u32::try_from(found.fingers.len()).unwrap_or(u32::MAX),
+        protected: 0,
         over_print: u32::try_from(found.fingers_over_print()).unwrap_or(u32::MAX),
         filled: u32::try_from(filled).unwrap_or(u32::MAX),
         ms: ms(clock),
+    }
+}
+
+#[cfg(test)]
+mod print_guard_tests {
+    use super::{Region, Work, looks_printed};
+
+    fn patch(width: usize, height: usize) -> Region {
+        // Taper the right end so the bounding rectangle alone does not decide these cases.
+        let pixels = (0..height).flat_map(|y| (0..width - y / 3).map(move |x| y * 100 + x)).collect();
+        Region { pixels, area: 0.0, covers_ink: false, ragged: 0.0 }
+    }
+
+    #[test]
+    fn sparse_light_and_dark_strokes_must_span_both_axes() {
+        let tip = patch(25, 20);
+        let wide = [3, 7, 11, 15];
+        let narrow = [4, 7, 10, 13];
+        for ink in [60.0, 224.0] {
+            // All grids have 16 isolated marks with both flanks inside the region.
+            // A span of 12 pixels covers half of either axis. A span of 9 falls short.
+            for (xs, ys, expected) in [(wide, wide, true), (wide, narrow, false), (narrow, wide, false), (narrow, narrow, false)] {
+                let mut work = Work { w: 100, h: 100, rgb: vec![[192.0, 144.0, 110.0]; 10_000] };
+                for y in ys {
+                    for x in xs {
+                        work.rgb[y * 100 + x] = [ink; 3];
+                    }
+                }
+                assert_eq!(looks_printed(&work, &tip), expected, "ink={ink}, xs={xs:?}, ys={ys:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn strokes_must_have_both_flanks_in_the_fill() {
+        let mut work = Work { w: 100, h: 100, rgb: vec![[192.0, 144.0, 110.0]; 10_000] };
+        let mut tip = patch(25, 20);
+        for p in &mut tip.pixels {
+            *p += 1010;
+        }
+        // The two edges contrast with the page, but neither is an interior stroke.
+        for y in 10..30 {
+            work.rgb[y * 100 + 10] = [60.0; 3];
+            work.rgb[y * 100 + 34 - (y - 10) / 3] = [60.0; 3];
+        }
+        assert!(!super::printed_strokes(&work, &tip, 25, 20));
+    }
+
+    #[test]
+    fn bands_along_either_edge_and_printed_texture_are_left_alone() {
+        let mut work = Work { w: 100, h: 100, rgb: vec![[192.0, 144.0, 110.0]; 10_000] };
+        let mut band = patch(60, 20);
+        assert!(looks_printed(&work, &band));
+        for p in &mut band.pixels {
+            *p = (*p % 100) * 100 + *p / 100;
+        }
+        assert!(looks_printed(&work, &band));
+        let tip = patch(25, 20);
+        assert!(!looks_printed(&work, &tip));
+        work.rgb.fill([88.0, 103.0, 141.0]);
+        assert!(looks_printed(&work, &tip));
+        for pair in work.rgb.chunks_exact_mut(2) {
+            pair[0] = [192.0, 144.0, 110.0];
+            pair[1] = [100.0, 75.0, 60.0];
+        }
+        assert!(looks_printed(&work, &tip));
+    }
+}
+
+#[cfg(test)]
+mod red_ink_tests {
+    use super::*;
+
+    fn page(across: bool, solid: bool, second: bool) -> Rgb {
+        let mut data = vec![208; 400 * 400 * 3];
+        for y in 0..62 {
+            for x in 0..400 {
+                let ink = (132..136).contains(&x) || (144..148).contains(&x);
+                let finger = (solid && (132..148).contains(&x)) || (second && (255..289).contains(&x));
+                let i = if across { x * 400 + y } else { y * 400 + x };
+                if finger || ink {
+                    data[i * 3..i * 3 + 3].copy_from_slice(if finger { &[190, 135, 113] } else { &[183, 117, 127] });
+                }
+            }
+        }
+        Rgb { width: 400, height: 400, data }
+    }
+
+    #[test]
+    fn paired_red_marks_survive_at_either_edge_only_with_protection() {
+        for across in [false, true] {
+            let original = page(across, false, false);
+            let mut before = original.clone();
+            let mut off = original.clone();
+            let mut on = original.clone();
+            assert_eq!(remove_fingers(&mut before).filled, 1);
+            assert_ne!(before.data, original.data);
+            assert_eq!(remove_book_fingers(&mut off, false).filled, 1);
+            assert_eq!(off.data, before.data);
+            let result = remove_book_fingers(&mut on, true);
+            assert_eq!((result.found, result.filled, result.protected), (1, 0, 1));
+            assert_eq!(on.data, original.data);
+        }
+    }
+
+    #[test]
+    fn solid_finger_is_still_filled_and_separate_print_can_survive() {
+        let mut solid = page(false, true, false);
+        let mut before = solid.clone();
+        assert_eq!(remove_fingers(&mut before).filled, 1);
+        let result = remove_book_fingers(&mut solid, true);
+        assert_eq!((result.filled, result.protected), (1, 0));
+        assert_eq!(solid.data, before.data);
+        let mut mixed = page(false, false, true);
+        let result = remove_book_fingers(&mut mixed, true);
+        assert_eq!((result.found, result.filled, result.protected), (2, 1, 1));
+        assert_eq!(&mixed.data[132 * 3..133 * 3], &[183, 117, 127]);
+        assert_ne!(&mixed.data[270 * 3..271 * 3], &[190, 135, 113]);
+    }
+
+    #[test]
+    fn photo_keeps_two_red_strokes_but_fills_a_separate_finger() {
+        for across in [false, true] {
+            let mut page = Rgb { width: 400, height: 400, data: vec![208; 400 * 400 * 3] };
+            let offset = |x: usize, y: usize| if across { (x * 400 + y) * 3 } else { (y * 400 + x) * 3 };
+            for y in 0..62 {
+                for x in 0..400 {
+                    let i = offset(x, y);
+                    if (132..136).contains(&x) || (y < 45 && (144..148).contains(&x)) {
+                        page.data[i..i + 3].copy_from_slice(&[183, 117, 127]);
+                    } else if (255..292 - y / 4).contains(&x) {
+                        page.data[i..i + 3].copy_from_slice(&[190, 135, 113]);
+                    }
+                }
+            }
+            let mut off = page.clone();
+            let before = remove_fingers_on_photo_with(&mut off, false);
+            assert_eq!((before.found, before.filled, before.protected), (2, 2, 0));
+            let mut on = page.clone();
+            let result = remove_fingers_on_photo(&mut on);
+            assert_eq!((result.found, result.filled, result.protected), (2, 1, 1));
+            for (x, y) in [(133, 20), (145, 20)] {
+                let i = offset(x, y);
+                assert_ne!(&off.data[i..i + 3], &page.data[i..i + 3]);
+                assert_eq!(&on.data[i..i + 3], &page.data[i..i + 3]);
+            }
+            let i = offset(270, 20);
+            assert_ne!(&on.data[i..i + 3], &page.data[i..i + 3]);
+            assert_eq!(&on.data[i..i + 3], &off.data[i..i + 3]);
+        }
+    }
+
+    #[test]
+    fn solid_crimson_graphic_survives_without_protecting_a_separate_finger() {
+        let mut page = Rgb { width: 400, height: 400, data: vec![208; 400 * 400 * 3] };
+        // Neither tapered region has the paired marks of lettering.
+        for y in 0..62 {
+            for x in 0..37 - y / 4 {
+                let i = (y * 400 + x + 80) * 3;
+                page.data[i..i + 3].copy_from_slice(&[150, 40, 55]);
+                let j = (y * 400 + x + 255) * 3;
+                page.data[j..j + 3].copy_from_slice(&[190, 135, 113]);
+            }
+        }
+        let mut off = page.clone();
+        let unguarded = remove_fingers_on_photo_with(&mut off, false);
+        assert_eq!((unguarded.found, unguarded.filled, unguarded.protected), (2, 2, 0));
+        let mut on = page.clone();
+        let result = remove_fingers_on_photo_with(&mut on, true);
+        assert_eq!((result.found, result.filled, result.protected), (2, 1, 1));
+        let ink = (20 * 400 + 95) * 3;
+        let thumb = (20 * 400 + 270) * 3;
+        assert_ne!(&off.data[ink..ink + 3], &page.data[ink..ink + 3]);
+        assert_eq!(&on.data[ink..ink + 3], &page.data[ink..ink + 3]);
+        assert_ne!(&on.data[thumb..thumb + 3], &page.data[thumb..thumb + 3]);
+        assert_eq!(&on.data[thumb..thumb + 3], &off.data[thumb..thumb + 3]);
+    }
+
+    #[test]
+    fn a_crimson_nail_surrounded_by_skin_is_still_removed() {
+        let mut page = Rgb { width: 400, height: 400, data: vec![208; 400 * 400 * 3] };
+        for y in 0..120 {
+            for x in 0..74 - y / 5 {
+                let nail = (10..110).contains(&y) && (10..50).contains(&x);
+                let i = (y * 400 + x + 80) * 3;
+                page.data[i..i + 3].copy_from_slice(if nail { &[150, 40, 55] } else { &[190, 135, 113] });
+            }
+        }
+        let mut off = page.clone();
+        assert_eq!(remove_fingers_on_photo_with(&mut off, false).filled, 1);
+        let result = remove_fingers_on_photo(&mut page);
+        assert_eq!((result.found, result.filled, result.protected), (1, 1, 0));
+        assert!(page.data == off.data);
+        let i = (40 * 400 + 106) * 3;
+        assert_ne!(&page.data[i..i + 3], &[150, 40, 55]);
     }
 }

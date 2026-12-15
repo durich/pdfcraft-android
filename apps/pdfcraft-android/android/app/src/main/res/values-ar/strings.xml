@@ -309,6 +309,7 @@
     <string name="root_licence_rust">hayro وlopdf وboa ومكتبات Rust الأخرى للمحرك</string>
     <string name="root_licence_rust_terms">MIT وApache-2.0 وتراخيص متوافقة؛ راجع ملف NOTICE في المصدر</string>
     <string name="ui_close_sheet">إغلاق اللوحة</string>
+    <string name="ui_resize_columns">اسحب لتغيير عرض الأعمدة</string>
     <string name="ui_show_password">إظهار كلمة المرور</string>
     <string name="ui_hide_password">إخفاء كلمة المرور</string>
     <string name="viewer_star_file">تمييز هذا الملف</string>
@@ -420,7 +421,7 @@
     <string name="pages_select_action">تحديد</string>
     <string name="pages_select_all">تحديد الكل</string>
     <string name="pages_select_none">إلغاء التحديد</string>
-    <string name="pages_drag_hint">اضغط مطولًا على صفحة واسحبها لنقلها</string>
+    <string name="pages_drag_hint">اضغط مطولًا على صفحة واسحبها لنقلها. حدّد عدة صفحات ثم اضغط مطولًا على إحداها لنقلها معًا</string>
     <plurals name="pages_deleted">
         <item quantity="zero">لم تُحذف أي صفحة</item>
         <item quantity="one">حُذفت صفحة واحدة</item>
@@ -697,6 +698,7 @@
     <string name="page_menu_add_comment">إضافة تعليق</string>
     <string name="page_menu_add_text">إضافة نص</string>
     <string name="page_menu_add_image">إضافة صورة</string>
+    <string name="page_menu_edit_image">تعديل الصورة</string>
     <string name="toolbar_label_password">كلمة المرور</string>
     <string name="toolbar_label_combine">دمج</string>
     <string name="toolbar_label_compress">ضغط</string>
@@ -1127,7 +1129,7 @@
     <string name="ink_pattern_dotted">منقّط</string>
     <string name="ink_pressure_percent">الضغط %1$d%%</string>
     <string name="ink_tip">السن</string>
-    <string name="ink_tip_explanation">شكل بداية الخط ونهايته. عند 0% تكون الأطراف مستديرة؛ وعند 100% تُمدّ إلى سنّ مدبّب.</string>
+    <string name="ink_tip_explanation" formatted="false">شكل بداية الخط ونهايته. عند 0% تكون الأطراف مستديرة؛ وعند 100% تُمدّ إلى سنّ مدبّب.</string>
     <string name="ink_tip_percent">السن %1$d%%</string>
     <string name="ink_stabilisation">خطوط ثابتة</string>
     <string name="ink_stabilisation_explanation">مقدار ما يُزال من ارتعاش اليد في خط كل قلم. عند 50% يبقى كل قلم كما هو؛ والأكثر أثبت لكن الخط يتأخر قليلًا عن القلم.</string>
@@ -1343,7 +1345,7 @@
     <string name="ocr_review_empty">لم يُعثر على كلمات في هذه الصفحة.</string>
     <string name="ocr_review_limited">عرض حتى %1$d كلمة، مع الكلمات غير المؤكدة أولًا.</string>
     <string name="ocr_review_unknown">غير معروف</string>
-    <string name="updater_other_build">التحديثات داخل التطبيق مخصصة فقط للإصدار الرسمي لأجهزة ARM64. حدّث هذه النسخة من المكان الذي ثبّتها منه.</string>
+    <string name="updater_other_build">التحديثات داخل التطبيق مخصصة فقط لملفات APK الرسمية (ARM64، ونسخة ARM 32-بت التجريبية). حدّث هذه النسخة من المكان الذي ثبّتها منه.</string>
     <string name="msg_busy_recognizing_page">التعرّف على النص: الصفحة %1$d من %2$d…</string>
     <string name="busy_cancelling">جارٍ الإيقاف…</string>
     <string name="busy_cancel_keeps">يتوقف الإلغاء بعد الصفحة الحالية. تحتفظ الصفحات المقروءة بنصها.</string>

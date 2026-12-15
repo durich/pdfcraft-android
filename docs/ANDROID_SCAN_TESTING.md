@@ -32,6 +32,7 @@ page, Borders, Flattening, Looks, Camera, Reports. The table below lists them by
 
 | Option | Default | The other choices |
 |---|---|---|
+| Shared and picked photos: show import progress and open one page in Enhance | On | Off restores the initial import dialog and Crop for a single photo. With it on, share an image to Scan to PDF or choose Scan from photos. Check that a clear sheet opens Enhance, a frame-like outline asks for review, and several pictures open the grid in order. Cancel before saving to discard the import. Scroll, edit a later page and return to the same row. |
 | Find the page with | Automatic: the network (#290), or the line detector when its model is missing | Neural network only · Lines only (the detector before #290) · Nothing (the whole photo) |
 | Refine edges on the full photo (#291) | On | Off: the corners are the detector's own, from its small copy of the photo |
 | Ask the line detector too when the network is unsure (#290) | On | Off: the network alone, as before. On: when the network finds nothing, or an unsure page (under 0.7) with at most two sides on edges of the photo, the line detector is asked too; its page is taken with three sides on edges over nothing, all four over an unsure page. Only with the detector on Auto and Refine edges on. Log: `second_look`, `network_sides`, `lines_sides` on `photo`; the page file's `finding` has the same three |
@@ -331,3 +332,47 @@ those photos alone.
 
 None of this has run on a phone: the Kotlin is checked by CI's build and unit tests, the Rust
 options and the replay tool by tests and by hand on a desktop.
+
+## Check for smaller sheets and adjust corners in still photos
+
+In Scanner testing, turn **Check for smaller sheets and adjust corners in still photos** off,
+import a file, turn it on and import the same file again. Compare the initial proposals before
+moving a handle. Check a small card on a large desk, a complete sheet with all four sides visible,
+a page that runs out of the frame and a close-up with a printed box. The box should stay inside
+the page. A detected inner outline should have four supported sides.
+
+Switch off the second finder. The label should change to **Adjust corners in still photos**
+without changing the switch value. There is no search for a smaller sheet in this mode.
+Small adjustments to clear paper edges remain available. Turning this option off restores the
+previous network proposal. The camera preview, manual handles and existing crops are unchanged.
+
+Try a nearly frame-filling page with a printed box, a small central card, and a page at each
+quarter turn. Check `extra_views`, `chosen_view`, `inner_sheet` and `edges_fitted` in the
+`still_corner_model` event. With the second finder off there must be zero extra views.
+The first proposal may still win after several unsuccessful checks. When keeping test scans
+the page file also records the proposal before trim. Disable keeping for normal use.
+
+## Fewer still-photo passes and colour speckles
+
+Under Scanner testing, leave both experiments off to reproduce the existing settings.
+
+1. Enable the second finder and still-photo adjustment. Turn on **Use fewer passes for difficult still photos (experimental)** and import the same oblique, clipped and distant pages. Compare `extra_views`, `chosen_view` and all four corners before moving handles. Fewer passes can change which sheet wins. Switching either prerequisite off hides the switch and disables the extra search.
+2. Turn on **Remove Shadows: reduce color speckles in dark areas (experimental)**. Compare the same dark page with the switch off and on, keeping the softer white switch fixed. Check isolated coloured dots, marks in pencil, stamps and photographs. Check that a fresh render uses the new setting. Review `speckles_reduced` on a full page. A count of zero is valid.
+3. With test storage explicitly enabled, inspect the options in the saved corner record. A qualifying Remove Shadows render also writes a small decision record without another photo. Disable keeping and both experiments after the test.
+
+## Small colored documents in imported photos
+
+1. In Scanner testing, enable the second finder and still-photo edge adjustment.
+   Leave **Look for small colored documents in imported photos (experimental)**
+   off for the first import.
+2. Try a small colored document placed straight and at an angle over dense
+   print. Include a photo with the backing page cut off by the frame.
+   Also try a distant card, a blank sheet and a tilted page with a colorful
+   inset illustration or table with clear margins. Enable the switch and import
+   the originals again. Check the four corners before moving any handles.
+3. Look for the document on top of the print. Make sure the illustration stays
+   inside its full page. If the choice is wrong, adjust the corners in Crop.
+   Turning the switch off affects future imports only.
+4. With diagnostics enabled, check `chosen_view`, `small_sheets` and
+   `extra_views` in `still_corner_model`. Try a camera capture and repeat
+   with each prerequisite off. Those paths must skip the new search.

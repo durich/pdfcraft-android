@@ -110,8 +110,9 @@ Areas (lines · issues):
 | `scan` (every part of the look's time named, #549) | On `page` and `preview` lines the look's parts after `look_ms` (`preview_look_ms`) now name all of its time: besides `look_light_ms`, `look_noise_ms`, `look_denoise_ms`, `look_sharpen_ms` and `look_tone_ms` (#446) there are `look_kind_ms` (measuring the page and choosing its document type; small when the measurement is kept for the page), `look_whiteboard_ms` (Whiteboard's colour step), `look_fingers_ms` (the finger step), `look_markup_ms` (the marks made by hand) and `look_rest_ms`, what the look's time holds besides its named parts (copying and converting its pixels). Each part is listed only when it ran; `look_rest_ms` only for a look with named parts (Clean scan, Whiteboard). The parts and the rest add up to the look's time |
 | `scan` (every tool in reach, #516) | `tool_open`: `tool` (`look`, `borders`, `rotate`, `retake`, `delete`, `markup`, `adjust`, `apply_all`, `reset_look`, `compare`, `rename`, `select`, `gallery`, `extract_text`, `print`, `recent`), `from` (`bar`, `top`, `more`, `menu`, `selection`, `adjust`, `home`), `taps` (from the document screen, or from Home for `recent`; -1 when the tool is not there before Save PDF), `in_reach`. `extract_text`: `pages`, `available`, `skipped`, `pages_with_text`, `chars`, `ms`; the words are never logged. `print`: `pages`, `bytes`, `ms` |
 | `scan` (Markup, #495) | `markup_open` (`index`, `marks`); `markup_done` (`index`, `strokes`, `pen`, `highlighter`, `erase`, `text`, `erased_share`, `ms`, `cancelled`, `changed`); `markup_clear` (`index`, `why`: `clear`, `borders`, `flatten`; `marks`); `markup_ask` and `markup_kept` (`index`, `why`) around "Remove this page's markup?"; on `page` and `preview` lines `markup` (the option), `marks`, `marks_pen`, `marks_highlighter`, `marks_erase`, `marks_text`, `erased_share`, `markup_ms` (-1 when none were drawn). Counts only: never the strokes or the words. A failed drawing on the Markup screen gives a `scan_markup_preview` failure line. See `docs/ANDROID_SCAN_MARKUP.md` | `ui/scan/ScanMarkup.kt`, `ui/scan/ScanMarks.kt`, `AppViewModel.requestScanPreview`, `AppViewModel.saveScan` | #495 |
+| `scan` (photo imports) | `photo_frame_check` records the one-based `page`, total `pages` and `flagged` after the final trim on each quick import page, before saving. The kept page JSON includes `page`, `pages` and `check_frame` when keeping scans is enabled. `photo_import_ready` records `pages` and the first screen (`next` is `enhance`, `crop` or `grid`) after a quick photo import commits. The `quick_photo_scan` preference appears in the log and the options of kept scans. The event contains no file names or URIs. |
 | `scan` (shared pictures, #1042) | `scan_after_enhance`: `next` (`document` when a picture shared from another app opens its document right after Enhance, `review` for the page review screen), `shared`. `scan_gallery_all`: `pages`, `saved` (the document bar's Gallery button) |
-| `scan` (Magic Pro finish, #1041) | `magic_pro_finish`: `ms`, `width`, `height`, `white`, `black` (the tone curve's paper and ink points), `sharpen_radius` (#1052; 0 when the edge sharpening is off), for pages of a megapixel or more |
+| `scan` (Pro Scan finish, #1041) | `pro_scan_finish`: `ms`, `width`, `height`, `white`, `black` (the tone curve's paper and ink points), `sharpen_radius` (#1052; 0 when the edge sharpening is off), for pages of a megapixel or more |
 | `scan` (Markup's ink, #520) | `markup_stroke`: `tool` (`pen`, `highlighter`, `erase`, `erase_colour`, `erase_edge`, `remove`), `samples`, `ms`, `rate_hz`, `stylus`, `frames_over_16ms`, `width` (the stroke's width as a share of the page's longer side). `markup_done` also has `ink`, `engine_draws` (with the ink: the one page made without strokes), `engine_ms_max`, `patches` (paper fills drawn on that page), `patch_ms_max`, `undo_ms_max` (tap to screen), `marks_removed`, `frames_over_16ms` (while a stroke was drawn), `samples`, `ink_strokes`. A pen stroke in Markup also gets the viewer's `ink` `stroke` line with its latency (`normal_p50_ms`, `normal_p95_ms`; the `front_*` fields, always 0 since low-latency ink was removed in #574, are left out after 0.0.42-beta (42012)). A failed patch is `failure` `scan_markup_patch`. Since #531 `markup_done` has `left_by` (`done`, `back` for the top bar's arrow, `gesture` for Android's Back) and `discarded` (marks made in the session and not kept; every way out keeps them, so 0) |
 | `scan` (Save PDF, #504) | `full_page_ready` for each page made at full size ahead of Save (`index` from 1, `ms`, `bytes` of the page file, `why`: `new`, `look`, `borders`, `options`, or `turn` when only the turn or document type the preview showed changed); on `saved` and `share`: `full_pages_ahead` (the option), `pages_ready` (full-size pages already made when the button was pressed), `wait_ms` (from the tap to the PDF written), `ocr` (`off`, `unavailable`, `skipped`, `done`) and `ocr_ms`; `save_cancelled` also has `pages_ready`; `gallery_save` has `full_pages_ahead` and `pages_ready`. A failed page made ahead is `failure` `scan_full_page` |
 | `scan` (sizes ahead, #528) | `size_options` has `reused` (true when the sheet took the first page's sizes from the page made ahead, `ms` 0); `size_pick` has `estimate_whole` (true when `estimated` is every page's own size added up, false when it is the first page's size times the pages); on `saved` and `share`: `sizes_ahead` (the option), `pages_made_ahead` (pages made ahead from the same request at any size), `pages_stored_ahead` (of those, pages already stored at the size picked) and `make_ms` (time spent making the other pages at Save) |
@@ -318,3 +319,36 @@ Rules:
   before. Permission prompts and the print dialog are not counted.
 - The log measures; it does not show that anything got faster. A speed-up is claimed only from
   before/after reports from the owner's phone.
+
+## Still-photo page edges
+
+The `still_corner_model` event records the following values before the final trim.
+
+- `found` and `second_finder` say whether the bridge accepted a proposal and whether the second network supplied it.
+- `fit_still_edges` is the option. It also appears in `test_options`. `inner_sheet` means the verifier replaced the first proposal. `edges_fitted` means the final four-side check made a small adjustment.
+- `extra_views` counts verification views only (0–6). `chosen_view` identifies the result before fitting. Values are `initial`, `original` (second finder on the original), `extended`, `half`, `left`, `right`, `centre` and `none`. A rejected result has no accepted outline but keeps the attempt count.
+- `ms` measures the work up to logging. Live preview skips this check.
+
+With **Keep scans for testing** on, a still photo that reaches the network also gets a
+`corners-…/page-01.json` record alongside its source in private scan storage. It includes the
+same decision flags, options and proposed coordinates. No coordinates or image contents enter
+the diagnostics log.
+
+## Small colored documents in imported photos
+
+The saved `small_sheets` option defaults to false. In `still_corner_model` and the
+optional kept page record, `small_sheets` reports whether this import enabled
+the extra check. Both the second finder and still-photo adjustment must be on.
+The selected preference is also recorded in the options.
+
+An accepted document, including a card verified against surrounding print,
+sets `chosen_view=card`, `inner_sheet=true` and
+`second_finder=true`. The search adds at most one to `extra_views`, including
+a rejected look. A rejected proposal keeps the earlier source and fit flags.
+No image data or coordinates are logged.
+
+## Fewer passes and Remove Shadows colour checks
+
+Both `fast_still_edges` and `shadows_speckles` appear in the testing options and the kept options. Both default to false. The `still_corner_model` event and its kept record include the selected `fast_still_edges` preference. The preference only acts when both still adjustment and the second finder are enabled. Read `extra_views` for the actual work.
+
+A full-size `remove_shadows` event includes `shadows_speckles` and `speckles_reduced`, the number of pixels changed by the optional colour pass. When both keeping and this option are enabled, each non-preview render with the shorter side at least 600 px also writes `shadows-…/page-01.json` with the image size, options and count. That folder contains metadata only. The pass never writes a second copy of the image.

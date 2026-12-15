@@ -6,7 +6,7 @@ For **every new Android build** (preview, alpha, beta, stable, CI, or release), 
 
 **Required format:** `<versionName> (<versionCode>)`
 
-Example: `PdfCraft 2026.12.4 (2026120042)` for an `arm64-v8a` APK, or `PdfCraft 2026.12.4 (2026120041)` for an `armeabi-v7a` APK.
+Example: `PdfCraft 2026.12.12 (2026120122)` for an `arm64-v8a` APK, or `PdfCraft 2026.12.12 (2026120121)` for an `armeabi-v7a` APK.
 
 **Version numbers (owner, 2026-11-30):** since 2026.11.32 releases use calendar versions like the owner's Batna, Steps and Kabar apps: `YEAR.MONTH.N` in Cairo time, N one more than the last release (in a new month N starts at 1). The version is the release title, the tag (`v<version>`), the APK name and the app's versionName. `pdfcraft.versionCode` = (YEAR*100+MONTH)*1000+N; the channel is `pdfcraft.channel` (beta or stable), not part of the number. Releases up to 0.0.61-beta used `0.0.N-beta`.
 
@@ -46,3 +46,13 @@ Gitar must not commit. Never tick its "Apply fix" boxes and never comment `gitar
 ```
 
 This runs the tasks CI runs so that everything they resolve is listed. Run it with an empty Gradle home (`GRADLE_USER_HOME=$(mktemp -d)`, plus any init script you need to reach Maven Central): with a warm cache Gradle skips parent POMs and BOMs it already knows, the list comes out short, and CI's cold resolution then fails (#970 missed four that way). Then delete entries for versions no longer used, and keep the hand-added macOS and Windows `aapt2` jars, which a Linux run doesn't download, in the regenerated `aapt2` component. Their `<version>` is that component's full version, the AGP version plus a build number (e.g. `9.2.1-15009934`), not the bare AGP version (sha256 of `https://dl.google.com/android/maven2/com/android/tools/build/aapt2/<version>/aapt2-<version>-{osx,windows}.jar`). Review the diff: a checksum that changed for an unchanged version is a red flag, not something to accept. Robolectric's `android-all` jars are fetched by Robolectric at test time, not by Gradle, and are not covered.
+
+## Translations (owner decision, 2026-12-11)
+
+The interface ships in English (`res/values/`, the source) and Arabic (`res/values-ar/`), and the repository is open to new languages. How to add one, the text rules and the checks are in `docs/TRANSLATING.md`; keep it current when any of that changes.
+
+- A language is a `res/values-<code>` folder of `strings*.xml` files. The build lists those folders into `BuildConfig.LANGUAGES`, and `AppLanguage.shipped` and the Settings language list follow it: never hard-code a language list.
+- `TranslationCompletenessTest` requires every language folder to have every English key, the same placeholders, and an `other` plural. Never weaken it or skip it to get green.
+- A pull request that adds or changes an English string updates every language folder in the same pull request. Arabic is always translated properly. A language the author can't translate gets the English text with a `<!-- TODO translate -->` comment above it, plus an issue labelled `translation`.
+- Keep the glossary at the top of `res/values/strings.xml` and the scanner look names (Magic Pro, Magic Color, No Shadow, Eco) as they are in every language.
+- Check with `python3 scripts/translation_status.py` and the two translation tests named in `docs/TRANSLATING.md`.

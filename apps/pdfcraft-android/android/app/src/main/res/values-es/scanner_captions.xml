@@ -286,4 +286,8 @@
     <string name="scan_caption_move_to_new_scan">Nuevo escaneo</string>
     <string name="scan_caption_save_to_gallery_short">Galería</string>
     <string name="scan_caption_moved_pages">Se movieron %d páginas a un nuevo escaneo</string>
+    <string name="scan_caption_color_boost">Realzar color</string>
+    <string name="scan_caption_pro_scan">Pro Scan</string>
+    <string name="scan_caption_remove_shadows">Quitar sombras</string>
+    <string name="scan_caption_remove_watermark">Quitar marca de agua</string>
 </resources>

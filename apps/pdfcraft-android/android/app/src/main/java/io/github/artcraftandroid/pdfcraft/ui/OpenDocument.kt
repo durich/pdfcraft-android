@@ -3,12 +3,15 @@ package io.github.artcraftandroid.pdfcraft.ui
 import android.net.Uri
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import io.github.artcraftandroid.pdfcraft.core.DocumentInfo
 import io.github.artcraftandroid.pdfcraft.engine.Engine
 import io.github.artcraftandroid.pdfcraft.ui.viewer.LinkFlash
 import io.github.artcraftandroid.pdfcraft.ui.viewer.PageImages
+import io.github.artcraftandroid.pdfcraft.ui.viewer.Paragraph
 import io.github.artcraftandroid.pdfcraft.ui.viewer.PageSize
 import io.github.artcraftandroid.pdfcraft.ui.viewer.SearchState
 import io.github.artcraftandroid.pdfcraft.ui.viewer.TextSelectionState
@@ -111,6 +114,9 @@ class OpenDocument(
     /** Whether the "not in your files" notice was closed for this visit. */
     var onlyInAppNoticeClosed by mutableStateOf(false)
 
+    /** Whether that notice was shown for an earlier file, so it stays hidden for this one (#1079). */
+    var onlyInAppNoticeSeenBefore = false
+
     /** The links of each page (0-based), refreshed when the document changes. */
     var links by mutableStateOf<Map<Int, List<io.github.artcraftandroid.pdfcraft.core.LinkInfo>>>(emptyMap())
     /** Only visible page links are loaded; the initial open never scans every page. */
@@ -159,6 +165,12 @@ class OpenDocument(
     var localUndo by mutableStateOf<LocalUndo?>(null)
 
     /** The file name without its extension, as the reference titles documents. */
+    private val editPages = EditPages()
+    internal val editParagraphs get() = editPages.paragraphs
+
+    internal var pendingPage: Int? = null
+    internal var pendingSpot: Triple<Float, Float, Float>? = null
+
     val title: String get() = info.name.removeSuffix(".pdf").removeSuffix(".PDF")
     val name: String get() = info.name
     val pageCount: Int get() = info.pages.size
@@ -168,6 +180,7 @@ class OpenDocument(
         val pagesChanged = newInfo.pages.size != info.pages.size ||
             newInfo.pages.zip(info.pages).any { (a, b) -> a.width != b.width || a.height != b.height }
         if (pagesChanged || newInfo.generation != info.generation) {
+            editPages.invalidate()
             links = emptyMap()
             linkPagesLoaded.clear()
             comments = emptyList()
@@ -192,3 +205,13 @@ class LocalUndo(
     val canUndo: () -> Boolean, val canRedo: () -> Boolean, val undo: () -> Unit, val redo: () -> Unit,
     val ownSteps: () -> Boolean = { false },
 )
+
+
+/** Each document owns one cache. Even two empty maps must have different identities:
+ * a load for an older revision may still be in flight when the first edit arrives. */
+internal class EditPages {
+    var paragraphs by mutableStateOf(mutableStateMapOf<Int, List<Paragraph>>(), referentialEqualityPolicy())
+        private set
+
+    fun invalidate() { paragraphs = mutableStateMapOf() }
+}

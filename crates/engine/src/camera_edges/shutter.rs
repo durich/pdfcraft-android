@@ -129,99 +129,64 @@ pub struct BookShutter {
 
 /// Appearance of the detected spread on a 16×16 grid in paper coordinates.
 /// Subtracting the mean distinguishes a turn from a global change in exposure.
+/// Fires the book scene's shutter once the view has held still on a new spread.
+///
+/// It watches a 16x16 grey sample of the whole preview (a page found or not), taken about every
+/// 100 ms. Tuned on 27 page-turning videos and checked on 10 others: pages lie still for about two
+/// seconds between turns, so it waits only 0.6 s.
 #[derive(Default)]
 pub struct PortableBookShutter {
-    gate: BookShutter,
     previous: Option<[i16; 256]>,
     captured: Option<[i16; 256]>,
-    anchor_next: bool,
+    still_since: Option<i64>,
+    moved: bool,
 }
 
 impl PortableBookShutter {
+    /// How long the view must hold still before a photo, in milliseconds.
+    pub const HOLD_MS: i64 = 600;
+    /// Below this mean step between two samples the view counts as still.
+    const STILL: f64 = 1.0;
+    /// A new photo needs this much difference from the last one (a turned page).
+    const CHANGE: f64 = 4.0;
+    /// Below this the view shows no print (a blank wall, a covered lens).
+    const INK: f64 = 3.0;
+
+    /// The photo was taken: what the view shows now is the page already photographed.
     pub fn released(&mut self) {
         self.captured = self.previous;
-        self.anchor_next = self.previous.is_none();
-        self.gate.released();
+        self.still_since = None;
+        self.moved = false;
     }
 
-    pub fn observe(&mut self, pixels: &[u8], bounds: &[i32]) -> bool {
-        let (Ok(pixels), Ok(bounds)) = (<&[u8; 256]>::try_from(pixels), <[i32; 4]>::try_from(bounds)) else {
+    /// One sample of the whole view at `now` (milliseconds); true when the shutter should fire.
+    pub fn observe(&mut self, pixels: &[u8], now: i64) -> bool {
+        let Ok(pixels) = <&[u8; 256]>::try_from(pixels) else {
             self.previous = None;
-            self.gate.observe(BookObservation { bounds: [0; 4], blur: 0., ready: false, turning: false });
+            self.still_since = None;
             return false;
         };
         let mean = pixels.iter().map(|&v| i32::from(v)).sum::<i32>() / 256;
         let grid = pixels.map(|v| i16::from(v) - mean as i16);
         let difference = |other: &[i16; 256]| grid.iter().zip(other).map(|(a, b)| u32::from(a.abs_diff(*b))).sum::<u32>() as f64 / 256.;
-        if self.anchor_next {
-            self.captured = Some(grid);
-            self.anchor_next = false;
-        }
-        let motion = self.previous.as_ref().map_or(f64::INFINITY, difference);
-        let changed = self.captured.as_ref().is_some_and(|last| difference(last) > 16.);
-        let ink_detail = grid.iter().map(|v| u32::from(v.unsigned_abs())).sum::<u32>() as f64 / 256.;
+        let step = self.previous.as_ref().map_or(f64::INFINITY, difference);
+        let from_last = self.captured.as_ref().map(difference);
+        let ink = grid.iter().map(|v| u32::from(v.unsigned_abs())).sum::<u32>() as f64 / 256.;
         self.previous = Some(grid);
-        if self.gate.observe(BookObservation {
-            bounds,
-            blur: ink_detail,
-            ready: ink_detail > 5. && motion < 5. && (self.captured.is_none() || changed),
-            turning: changed,
-        }) {
-            self.captured = self.previous;
+        if from_last.is_none_or(|d| d > Self::CHANGE) {
+            self.moved = true;
+        }
+        if step < Self::STILL && ink > Self::INK {
+            self.still_since.get_or_insert(now);
+        } else {
+            self.still_since = None;
+        }
+        let held = self.still_since.is_some_and(|since| now - since >= Self::HOLD_MS);
+        if held && self.moved && from_last.is_none_or(|d| d > Self::CHANGE) {
+            self.released();
             return true;
         }
         false
-    }
-}
-
-/// Search the last neighborhood only after five of the six prior outlines agree with this one.
-#[derive(Default)]
-pub struct BorderSearch {
-    history: std::collections::VecDeque<Corners>,
-    dimensions: [i32; 4],
-    region: [i32; 4],
-}
-
-impl BorderSearch {
-    pub fn begin(&mut self, width: i32, height: i32, logical_width: i32, logical_height: i32) -> [i32; 4] {
-        let dimensions = [width, height, logical_width, logical_height];
-        if self.dimensions != dimensions {
-            self.history.clear();
-            self.dimensions = dimensions;
-            self.region = [0, 0, width, height];
-        }
-        // A miss restores the full field on the next frame while retaining the successful history.
-        std::mem::replace(&mut self.region, [0, 0, width, height])
-    }
-
-    pub fn found(&mut self, corners: [i32; 8]) {
-        let [width, height, logical_width, logical_height] = self.dimensions;
-        if width <= 0 || height <= 0 {
-            return;
-        }
-        let observed: Corners = std::array::from_fn(|i| {
-            let (size, logical) = if i % 2 == 0 { (width, logical_width) } else { (height, logical_height) };
-            pixel(corners[i] as f32 / size as f32, logical)
-        });
-        if self.history.len() == 7 {
-            self.history.pop_front();
-            let nearby = self.history.iter().filter(|previous| previous.iter().zip(observed).all(|(a, b)| a.abs_diff(b) <= 150)).count();
-            if nearby >= 5 {
-                let mut region = [0; 4];
-                for (axis, limit) in [width, height].into_iter().enumerate() {
-                    let coords = corners.chunks_exact(2).map(|p| p[axis]);
-                    let low = coords.clone().min().unwrap_or(0);
-                    let high = coords.max().unwrap_or(0);
-                    let pad = (f64::from(high) - f64::from(low)) * 0.3;
-                    region[axis] = ((f64::from(low) - pad) as i32).max(0);
-                    region[axis + 2] = ((f64::from(high) + pad) as i32).min(limit);
-                }
-                if region[0] < region[2] && region[1] < region[3] {
-                    self.region = region;
-                }
-            }
-        }
-        self.history.push_back(observed);
     }
 }
 
@@ -268,32 +233,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn portable_book_requires_a_page_and_only_rearms_on_new_content() {
+    fn portable_book_waits_for_stillness_and_only_rearms_on_new_content() {
         let mut gate = PortableBookShutter::default();
-        let bounds = [10, 20, 300, 200];
         let page: [u8; 256] = std::array::from_fn(|i| if i % 5 == 1 { 60 } else { 200 });
         let other: [u8; 256] = std::array::from_fn(|i| if i % 5 == 3 { 60 } else { 200 });
-        assert!(!(0..16).any(|_| gate.observe(&[128; 256], &bounds)));
-        assert_eq!((0..24).filter(|_| gate.observe(&page, &bounds)).count(), 1);
+        let mut now = 0;
+        let mut run = |gate: &mut PortableBookShutter, sample: &[u8], frames: usize| {
+            (0..frames)
+                .filter(|_| {
+                    now += 100;
+                    gate.observe(sample, now)
+                })
+                .count()
+        };
+        assert_eq!(run(&mut gate, &[128; 256], 20), 0, "a blank view has no print");
+        assert_eq!(run(&mut gate, &page, 7), 0, "still for 0.6 s only after the first look");
+        assert_eq!(run(&mut gate, &page, 1), 1);
+        assert_eq!(run(&mut gate, &page, 30), 0, "the same page is not taken twice");
         let brighter = page.map(|v| v + 22);
-        assert!(!(0..20).any(|_| gate.observe(&brighter, &bounds)));
-        assert!(!(0..15).any(|_| gate.observe(&[], &[])));
-        assert_eq!((0..24).filter(|_| gate.observe(&other, &bounds)).count(), 1);
-    }
-
-    #[test]
-    fn search_region_recovers_full_frame_after_a_miss_or_rotation() {
-        let mut search = BorderSearch::default();
-        let corners = [200, 150, 800, 150, 800, 650, 200, 650];
-        let full = [0, 0, 1000, 800];
-        for _ in 0..8 {
-            assert_eq!(search.begin(1000, 800, 500, 400), full);
-            search.found(corners);
-        }
-        assert_eq!(search.begin(1000, 800, 500, 400), [20, 0, 980, 800]);
-        assert_eq!(search.begin(1000, 800, 500, 400), full);
-        search.found(corners);
-        assert_eq!(search.begin(800, 1000, 400, 500), [0, 0, 800, 1000]);
+        assert_eq!(run(&mut gate, &brighter, 30), 0, "a change of light is not a new page");
+        assert_eq!(run(&mut gate, &[], 5), 0);
+        assert_eq!(run(&mut gate, &other, 30), 1, "a turned page is taken once");
     }
 
     #[test]
