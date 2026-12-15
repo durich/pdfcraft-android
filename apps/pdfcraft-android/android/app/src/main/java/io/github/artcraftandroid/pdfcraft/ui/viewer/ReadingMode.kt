@@ -119,6 +119,18 @@ private suspend fun loadReadingPage(vm: AppViewModel, doc: OpenDocument, page: I
     return ReadingPage(page, size.width, size.height, paragraphs, images, reflowed && paragraphs.isNotEmpty())
 }
 
+/** [page]'s text only, for the chapter index: no pictures, no fallback to the text layer (it has no sizes). */
+private suspend fun loadReadingText(vm: AppViewModel, doc: OpenDocument, page: Int): ReadingPage? {
+    val eng = vm.engine ?: return null
+    val size = doc.info.pages.getOrNull(page) ?: return null
+    val paragraphs = orNull { eng.tool("text_paragraphs", mapOf("doc" to doc.id, "page" to page + 1)) }
+        ?.optJSONArray("paragraphs")?.let { paragraphsFromJson(page, it) }.orEmpty()
+    return ReadingPage(page, size.width, size.height, paragraphs, emptyList(), false)
+}
+
+/** Each document's chapter index, by its generation: worked out once, kept while the document is open. */
+private val chapterIndexes = java.util.WeakHashMap<OpenDocument, Pair<Int, List<Pair<String, Int>>>>()
+
 /**
  * The text reflowed in the viewer in place of the pages, in one of two [style]s as the reference
  * has them. [ReflowStyle.Liquid] (Liquid Mode): the document's text in one column, with its
@@ -218,6 +230,38 @@ fun ReadingModeContent(
             doc.viewer.goToPage(it)
         }
     }
+    // Liquid mode's chapters: every page's headings, read in the background a page at a time
+    // (sharing the one engine queue with the pages on screen), as the reference guesses them
+    val generation = doc.info.generation.toInt()
+    var chapters by remember(doc, generation) { mutableStateOf(chapterIndexes[doc]?.takeIf { it.first == generation }?.second) }
+    if (liquid) LaunchedEffect(doc, generation) {
+        if (chapters != null) return@LaunchedEffect
+        val read = HashMap<Int, ReadingPage>()
+        for (page in 0 until doc.pageCount) {
+            val p = pages[page] ?: reading.withLock { loadReadingText(vm, doc, page) } ?: continue
+            read[page] = p
+        }
+        val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            ReadingFlow.headings(read, ReadingFlow.bodySize(read.values))
+        }
+        chapterIndexes[doc] = generation to found
+        chapters = found
+    }
+    // the chapter being read, named in the top bar
+    val section by remember(doc) {
+        derivedStateOf { chapters?.let { ReadingFlow.sectionAt(it, list.firstVisibleItemIndex) }?.let { chapters?.get(it)?.first } }
+    }
+    if (liquid) {
+        LaunchedEffect(section) { doc.controller.readingSection = section }
+        androidx.compose.runtime.DisposableEffect(doc) { onDispose { doc.controller.readingSection = null } }
+    }
+    // the page being read, "4/47", while the text moves and a moment after, as the reference shows it
+    var pageShown by remember(doc) { mutableStateOf(false) }
+    LaunchedEffect(list) {
+        snapshotFlow { list.isScrollInProgress }.collect { moving ->
+            if (moving) pageShown = true else { delay(1200); pageShown = false }
+        }
+    }
     androidx.activity.compose.BackHandler(enabled = outlineOpen) { onOutlineClose() }
     val textStyle = TextStyle(textDirection = TextDirection.Content)
     Box(Modifier.fillMaxSize()) {
@@ -307,7 +351,7 @@ fun ReadingModeContent(
             }
         }
         if (outlineOpen && liquid) ReadingOutline(
-            vm, doc, pages, body, top = outlineTop,
+            vm, doc, pages, body, chapters, current = list.firstVisibleItemIndex, top = outlineTop,
             onPick = { page ->
                 onOutlineClose()
                 settled = true
@@ -315,6 +359,17 @@ fun ReadingModeContent(
             },
             onClose = onOutlineClose,
         )
+        androidx.compose.animation.AnimatedVisibility(
+            pageShown && !outlineOpen,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 24.dp),
+            enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut(),
+        ) {
+            Text(
+                stringResource(R.string.viewer_reading_page_of, list.firstVisibleItemIndex + 1, doc.pageCount),
+                color = Color.White, fontSize = 14.sp,
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xCC5F5F5F)).padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
         HintToast(hint, Modifier.padding(start = 16.dp, end = 16.dp, bottom = bottom + 48.dp), alignment = Alignment.BottomCenter, corner = 10.dp)
     }
 }
@@ -365,6 +420,10 @@ private fun ReadingOutline(
     doc: OpenDocument,
     pages: Map<Int, ReadingPage>,
     body: Float,
+    /** Every page's headings once read; until then the headings of the pages read so far. */
+    chapters: List<Pair<String, Int>>?,
+    /** The page being read: its chapter is marked. */
+    current: Int,
     top: Dp,
     onPick: (Int) -> Unit,
     onClose: () -> Unit,
@@ -378,10 +437,10 @@ private fun ReadingOutline(
     val marks = bookmarks ?: return
     // the headings as Reading Mode shows them: page numbers and running heads are already gone
     // worked out once while the outline is open, not as pages arrive
-    val arranged = remember(pages.size, body) { ReadingFlow.arrange(pages.toMap(), body) }
-    val entries = marks.takeIf { it.isNotEmpty() } ?: arranged.toSortedMap().flatMap { (page, blocks) ->
-        blocks.filterIsInstance<ReadingBlock.Text>().filter { it.heading && !it.paragraph.box.all { v -> v == 0f } }.map { Triple(it.text, page, 0) }
-    }
+    val sofar = remember(pages.size, body, chapters) { if (chapters != null) emptyList() else ReadingFlow.headings(pages.toMap(), body) }
+    val entries = marks.takeIf { it.isNotEmpty() } ?: (chapters ?: sofar).map { (text, page) -> Triple(text, page, 0) }
+    val here = remember(entries, current) { ReadingFlow.sectionAt(entries.map { it.first to it.second }, current) }
+    val outlineList = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, (here ?: 0) - 2))
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))
             .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose),
@@ -395,12 +454,17 @@ private fun ReadingOutline(
             if (entries.isEmpty()) {
                 Text(stringResource(R.string.viewer_reading_outline_empty), color = c.textSecondary, fontSize = 15.sp,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 20.dp))
-            } else LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Top) {
-                items(entries) { (title, page, level) ->
+            } else LazyColumn(Modifier.fillMaxWidth(), state = outlineList, verticalArrangement = Arrangement.Top) {
+                items(entries.size) { i ->
+                    val (title, page, level) = entries[i]
                     Text(
                         title, color = c.text, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = TextStyle(textDirection = TextDirection.Content),
-                        modifier = Modifier.fillMaxWidth().clickable { onPick(page) }
+                        fontWeight = if (i == here) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.fillMaxWidth()
+                            // the chapter being read, marked as the reference marks it
+                            .then(if (i == here) Modifier.background(c.text.copy(alpha = 0.07f)) else Modifier)
+                            .clickable { onPick(page) }
                             .padding(start = (20 + outlineIndentDp(level)).dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
                     )
                 }

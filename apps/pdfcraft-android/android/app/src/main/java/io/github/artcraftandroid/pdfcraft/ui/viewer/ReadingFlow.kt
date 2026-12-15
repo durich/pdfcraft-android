@@ -106,9 +106,10 @@ object ReadingFlow {
         val elsewhere = neighbours.filter { it.page != page.page && !it.reflowed }.map { n ->
             n.paragraphs.filter { it.text.length <= RUNNING_MAX_CHARS && inMargin(it, n.height) }.map { normalise(it.text) }.toSet()
         }
-        return candidates.filter { p ->
-            isPageNumber(p.text) || normalise(p.text).let { key -> key.isNotEmpty() && elsewhere.any { key in it } }
-        }.map { it.number }.toSet()
+        fun repeats(p: Paragraph) = normalise(p.text).let { key -> key.isNotEmpty() && elsewhere.any { key in it } }
+        // a chapter's "II" centred at the foot of a page is a heading unless the pages around repeat it
+        return candidates.filter { p -> if (isChapterMark(p, page.width)) repeats(p) else isPageNumber(p.text) || repeats(p) }
+            .map { it.number }.toSet()
     }
 
     /**
@@ -142,6 +143,31 @@ object ReadingFlow {
 
     /** Whether [p] is a heading: set clearly larger than the body, and short. */
     fun isHeading(p: Paragraph, body: Float): Boolean = p.size >= body * 1.15f && p.text.length <= 160
+
+    private val romanNumeral = Regex("""^[IVXLCDM]{1,8}\.?$""")
+    private val chapterWord = Regex(
+        """^(cap[ií]tulo|chapter|parte|part|libro|book|pr[oó]logo|prologue|ep[ií]logo|epilogue|introducci[oó]n|introduction)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * Whether [p] marks a chapter though it is set at the body's size, as the reference guesses
+     * them: a line centred on a [pageWidth] page that is only a Roman numeral ("IV"), or a short
+     * line that starts with a word like Chapter or Capítulo, or is all in capitals ("A LEON WERTH").
+     */
+    fun isChapterMark(p: Paragraph, pageWidth: Float): Boolean {
+        val text = clean(p.text)
+        if (text.isEmpty() || text.length > 80 || pageWidth <= 0f) return false
+        val centre = (p.box[0] + p.box[2]) / 2f
+        val centred = kotlin.math.abs(centre - pageWidth / 2f) <= pageWidth * 0.1f && p.box[2] - p.box[0] < pageWidth * 0.75f
+        // a lone "I" is a chapter only when centred: in English it is also a word
+        if (romanNumeral.matches(text)) return centred
+        if (text.length > 60 || text.last() in ".,;") return false
+        if (chapterWord.containsMatchIn(text)) return true
+        // a short line in capitals, centred or long enough not to be an acronym ("A LEON WERTH")
+        val letters = text.filter { it.isLetter() }
+        return letters.none { it.isLowerCase() } && (letters.length >= 8 || centred && letters.length >= 3)
+    }
 
     private const val ENDS_SENTENCE = ".!?:;\"”»)]…。！？"
 
@@ -212,13 +238,14 @@ object ReadingFlow {
      * paragraph of its own, a word hyphenated at the line's end) put back together: one goes on
      * into the next when [continues] says so and both are set alike.
      */
-    fun mergeLines(ps: List<Paragraph>, body: Float, pictures: List<ReadingImage> = emptyList(), reflowed: Boolean = false, apart: Set<Int> = emptySet()): List<Paragraph> {
+    fun mergeLines(ps: List<Paragraph>, body: Float, pictures: List<ReadingImage> = emptyList(), reflowed: Boolean = false, apart: Set<Int> = emptySet(), pageWidth: Float = 0f): List<Paragraph> {
+        fun heading(p: Paragraph) = !reflowed && (isHeading(p, body) || isChapterMark(p, pageWidth))
         val out = mutableListOf<Paragraph>()
         for (p in ps) {
             val last = out.lastOrNull()
             // a running line or page number Reading mode keeps ([apart]) is a line of its own: nothing goes on into it or across it
             if (last != null && last.number !in apart && p.number !in apart && sameStyle(last, p) && !startsListItem(p.text) && (reflowed || adjoins(last, p, pictures)) &&
-                continues(last.text, p.text, !reflowed && isHeading(last, body), !reflowed && isHeading(p, body))
+                continues(last.text, p.text, heading(last), heading(p))
             ) {
                 out[out.size - 1] = last.copy(text = joined(last.text, p.text), box = floatArrayOf(
                     minOf(last.box[0], p.box[0]), minOf(last.box[1], p.box[1]), maxOf(last.box[2], p.box[2]), maxOf(last.box[3], p.box[3]),
@@ -254,10 +281,10 @@ object ReadingFlow {
         val ordered = if (!page.reflowed && oneColumn(kept)) kept.sortedBy { it.box[1] } else kept
         // a plate whose only text is its page number (or running head) is still a picture page
         val pictures = page.images.filter { showsPicture(it, page, ordered.any { p -> p.number !in running }) }.sortedBy { it.rect[1] }
-        val texts = mergeLines(ordered, body, pictures, page.reflowed, apart = running)
+        val texts = mergeLines(ordered, body, pictures, page.reflowed, apart = running, pageWidth = page.width)
         val out = mutableListOf<ReadingBlock>()
         // the text layer's fallback has no sizes (each paragraph says 12 pt): never a heading
-        fun text(p: Paragraph) = ReadingBlock.Text(p, clean(p.text), !page.reflowed && isHeading(p, body))
+        fun text(p: Paragraph) = ReadingBlock.Text(p, clean(p.text), !page.reflowed && (isHeading(p, body) || isChapterMark(p, page.width)))
         if (page.reflowed) {
             val (upper, lower) = pictures.partition { it.rect[1] < page.height / 2f }
             upper.forEach { out += ReadingBlock.Picture(it) }
@@ -302,6 +329,22 @@ object ReadingFlow {
             shown
         }
     }
+
+    /**
+     * The headings Liquid mode shows, in reading order, each with its page: page numbers and
+     * running heads are left out, as in the text. Text without font sizes (the text layer's
+     * fallback) has none.
+     */
+    fun headings(pages: Map<Int, ReadingPage>, body: Float): List<Pair<String, Int>> =
+        arrange(pages, body).toSortedMap().flatMap { (page, blocks) ->
+            blocks.filterIsInstance<ReadingBlock.Text>()
+                .filter { it.heading && it.text.isNotBlank() && !it.paragraph.box.all { v -> v == 0f } }
+                .map { it.text to page }
+        }
+
+    /** The heading [page] is under: the last one on that page or before it, or null before the first. */
+    fun sectionAt(headings: List<Pair<String, Int>>, page: Int): Int? =
+        headings.indexOfLast { it.second <= page }.takeIf { it >= 0 }
 
     /**
      * [page]'s blocks as Reading mode shows them: every line kept (its page number and running

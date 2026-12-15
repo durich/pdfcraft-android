@@ -96,6 +96,9 @@ class ViewerController {
     /** Reading Mode's outline (its bookmarks, else the headings read so far) is open over the text. */
     var readingOutline by mutableStateOf(false)
 
+    /** Liquid mode's heading the reader is under, shown in the top bar in place of the file's name. */
+    var readingSection by mutableStateOf<String?>(null)
+
     /** Where File details' back arrow goes: the More sheet, or closed when the name in the top bar opened it (#525). */
     var fileDetailsBack = ViewerSheet.More
 
