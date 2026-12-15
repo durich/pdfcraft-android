@@ -97,7 +97,7 @@ class ApkUpdatesTest {
     @Test fun eachAbiTakesItsOwnAsset() {
         val tag = "v2026.12.12"
         fun asset(name: String, digest: Char) = """{"name":"$name","size":1000,"digest":"sha256:${digest.toString().repeat(64)}",
-            "browser_download_url":"https://github.com/MohamedRef/pdfcraft-android/releases/download/$tag/$name"}"""
+            "browser_download_url":"https://github.com/durich/pdfcraft-android/releases/download/$tag/$name"}"""
         val json = """[{"tag_name":"$tag","draft":false,"prerelease":false,"published_at":"2026-12-12","body":"",
             "assets":[${asset("pdfcraft-android-2026.12.12.apk", 'a')},${asset("pdfcraft-android-2026.12.12.apk.sha256", 'c')},
             ${asset("pdfcraft-android-2026.12.12-armeabi-v7a.apk", 'b')}]}]"""
