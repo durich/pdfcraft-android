@@ -324,4 +324,47 @@ class ReadingFlowTest {
         val p = page(4, para(1, "Miré,\tpues,\taquella\taparición\tcon\tlos\tojos", 100f))
         assertEquals("Miré, pues, aquella aparición con los ojos", (ReadingFlow.blocks(p, emptySet(), 11f).single() as ReadingBlock.Text).text)
     }
+
+    /** Liquid mode's chapters: every page's headings in order, each with its page, and the one a page is under. */
+    @Test fun chaptersAreTheHeadingsOfEveryPageAndAPageIsUnderTheLastOneBefore() {
+        val long = "Cuando yo tenía seis años vi en un libro sobre la selva virgen una magnífica lámina."
+        val pages = mapOf(
+            0 to page(0, para(1, "A Leon Werth", 100f, page = 0), para(2, long, 140f, page = 0)),
+            1 to page(1, para(1, "I", 100f, size = 16f, page = 1), para(2, long, 140f, page = 1), para(3, long, 170f, page = 1)),
+            2 to page(2, para(1, long, 100f, page = 2), para(2, long, 130f, page = 2)),
+            3 to page(3, para(1, "II", 100f, size = 16f, page = 3), para(2, long, 140f, page = 3)),
+        )
+        val chapters = ReadingFlow.headings(pages, ReadingFlow.bodySize(pages.values))
+        assertEquals(listOf("I" to 1, "II" to 3), chapters)
+        assertEquals(null, ReadingFlow.sectionAt(chapters, 0))
+        assertEquals(0, ReadingFlow.sectionAt(chapters, 1))
+        assertEquals(0, ReadingFlow.sectionAt(chapters, 2))
+        assertEquals(1, ReadingFlow.sectionAt(chapters, 3))
+    }
+
+    private fun centred(n: Int, text: String, top: Float, page: Int, width: Float = 20f) =
+        Paragraph(page, n, text, floatArrayOf(297.6f - width / 2, top, 297.6f + width / 2, top + 13f), "Serif", 11f, false, false, null)
+
+    /** Chapters set at the body's size, as El Principito's "I" and "II": centred numerals and capitals count, as the reference guesses. */
+    @Test fun centredNumeralsAndCapitalsAtTheBodySizeAreChapters() {
+        val long = "Cuando yo tenía seis años vi en un libro sobre la selva virgen una magnífica lámina."
+        val pages = mapOf(
+            // set at the left like the text, as El Principito sets it
+            0 to page(0, para(1, "A LEON WERTH CUANDO ERA NIÑO", 100f, page = 0), para(2, long, 140f, page = 0)),
+            1 to page(1, centred(1, "I", 300f, 1), para(2, long, 340f, page = 1), para(3, long, 380f, page = 1)),
+            // "II" at the foot of the page, in the margin: still a chapter, not a page number
+            2 to page(2, para(1, long, 100f, page = 2), centred(2, "II", 790f, 2)),
+            3 to page(3, para(1, long, 100f, page = 3), para(2, "Capítulo tres", 400f, page = 3), para(3, "I", 440f, page = 3)),
+        )
+        val chapters = ReadingFlow.headings(pages, ReadingFlow.bodySize(pages.values))
+        // "I" set at the left, as English writes the word, is not a chapter
+        assertEquals(listOf("A LEON WERTH CUANDO ERA NIÑO" to 0, "I" to 1, "II" to 2, "Capítulo tres" to 3), chapters)
+    }
+
+    /** A running head in capitals repeated on every page stays out, centred or not. */
+    @Test fun aRepeatedRunningHeadInCapitalsIsNotAChapter() {
+        val long = "Cuando yo tenía seis años vi en un libro sobre la selva virgen una magnífica lámina."
+        val pages = (0..3).associateWith { n -> page(n, centred(1, "EL PRINCIPITO", 20f, n, width = 120f), para(2, long, 140f, page = n)) }
+        assertEquals(emptyList<Pair<String, Int>>(), ReadingFlow.headings(pages, ReadingFlow.bodySize(pages.values)))
+    }
 }

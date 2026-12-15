@@ -662,7 +662,8 @@ fun ViewerScreen(vm: AppViewModel, doc: OpenDocument, onViewerBack: (() -> Unit)
                             redoLabel = if (doc.localUndo != null) stringResource(R.string.viewer_undo_drawing) else doc.info.redoLabel,
                             saveState = saveState(doc),
                             onSaveState = { vm.saveNow(doc) },
-                            docName = doc.title,
+                            // Liquid mode names the chapter being read, as the reference does
+                            docName = (if (vm.settings.readerMode == ReaderMode.Liquid) ctl.readingSection else null) ?: doc.title,
                             onDocName = { selection.clear(); ctl.fileDetailsBack = ViewerSheet.None; ctl.sheet = ViewerSheet.FileDetails },
                             onDocRename = { selection.clear(); ctl.sheet = ViewerSheet.None; ctl.renaming = true },
                             // Liquid mode's Contents is its own outline, which goes to a page in the reflowed text;

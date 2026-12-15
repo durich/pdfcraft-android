@@ -142,7 +142,8 @@ fun BoxScope.Scrubber(doc: OpenDocument, visible: Boolean, top: Dp, bottom: Dp, 
             val fraction = (v.scrollY / maxScroll).coerceIn(0f, 1f)
             val y = fraction * (track - pillH)
             val shown = pageLabelOf(doc, v.currentPage)
-            val label = shown ?: "${v.currentPage + 1}"
+            // the page and the count, "4/47", as the reference shows it while the pages move
+            val label = shown ?: stringResource(R.string.viewer_reading_page_of, v.currentPage + 1, doc.pageCount)
             val pageOf = if (shown != null) stringResource(R.string.viewer_page_label_of, shown, v.currentPage + 1, doc.pageCount) else stringResource(R.string.viewer_page_of, v.currentPage + 1, doc.pageCount)
             // the pill is drawn 32 dp tall, and takes taps and drags on a 48 dp box around it (#124, #526):
             // the box starts 8 dp above the pill, in the 8 dp the track keeps clear at each end
