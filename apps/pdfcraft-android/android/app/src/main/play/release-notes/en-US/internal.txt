@@ -1,5 +1,3 @@
-- Tablet layout: file list beside a preview, side panels and resizable columns.
-- Scanner: Undo/Redo per page, better book mode, scan folders and sync.
-- Drag several pages at once.
-- Fixes for signatures, shared files and the reading spot.
-- Sharper thumbnails and new icons.
+- Liquid mode lists the book's chapters and marks the one you're reading.
+- The top bar names the chapter while you read.
+- The page shows as 4/47 while you scroll, in Liquid mode and the normal view.
