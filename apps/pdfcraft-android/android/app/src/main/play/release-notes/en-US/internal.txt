@@ -1,3 +1,3 @@
-- Liquid mode lists the book's chapters and marks the one you're reading.
-- The top bar names the chapter while you read.
-- The page shows as 4/47 while you scroll, in Liquid mode and the normal view.
+- Scanner: Edit from the viewer no longer opens an unrelated scan from another phone.
+- Scanner: picking the same sync folder again no longer makes "Name (1).pdf" copies.
+- Scanner: Undo can no longer bring back a page of a deleted scan.
